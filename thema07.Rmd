@@ -1,0 +1,261 @@
+---
+title: "thema07"
+author: "Dennis Scheper"
+date: "2/25/2020"
+output:
+  pdf_document: default
+  html_document: default
+---
+
+The data comes in nine seperate text files, each containing a simple gene-ID column and the raw counts of that specific gene. The following code chunk is responsible for merging all text files into one dataset. The rownames will be the gene-ID, as this is the same in each file.
+
+```{r Merging all data into one dataset} 
+## Runs only on first ever run and constructs one data object from nine seperate files
+if(exists(file.names) == F){
+file.names <- list.files('./data/')
+
+setwd('./data/')
+sapply(file.names, FUN = function(file.name) {
+  system(paste("gunzip", file.name)) 
+  })
+}
+
+file.names <- list.files('./data/')
+
+## Function for reading in files
+read_sample <- function(file.name) {
+  ## Extract the sample name for naming the column
+  sample.name.splitted <- strsplit(file.name, "_", fixed = TRUE)
+  sample.name <- sapply(sample.name.splitted, FUN = function(x){paste(x[3], substr(x[4], 1, 1), sep = "_")})
+  ## Read the data, setting the 'V1' column as row.names (column 1)
+  sample <- read.table(file.name, sep="\t", row.names = NULL)
+  ## Rename the count column
+  names(sample)[2] <- sample.name
+  ## Return a subset containing the [...] and sample name columns
+  return(sample[c(1, 2)])
+}
+
+## Read the FIRST sample
+dataset <- read_sample(file.names[1])
+
+## Adding all other files to the dataset
+for (file.name in file.names[2:9]) {
+  sample <- read_sample(file.name)
+  dataset <- merge(dataset, sample, by = 1)
+}
+
+# Renaming the 'V1' column to 'Gene-ID'
+names(dataset)[1] <- "Gene-ID"
+print(names(dataset))
+
+library(pander)
+pander(head(dataset))
+```
+
+```{r Examine the dataset}
+# Assign first column (Gene-ID) to its own variable and as the names of the rows
+row.names(dataset) <- dataset[,1]
+as.data.frame <- dataset
+
+# Assiging case and control column indices
+case <- 6:9
+control <- 1:5
+
+dataset[is.na(dataset)] <- 0
+# Remove Gene-ID from dataset
+dataset <- dataset[-1]
+
+# Showing the dimensions and structure of the dataset
+cat("The dataset contains", dim(dataset)[1], "rows and", dim(dataset)[2], "columns.", "\n")
+head(dataset)
+```
+
+```{r Visualizing the dataset- summary and boxplot}
+# Giving a summary of both the case and control, seperately
+summary(dataset[control])
+summary(dataset[case])
+
+# Generating a boxplot, adding text tot the xlab later on
+boxplot(dataset, outline = F, las = 2, names = colnames(dataset), 
+        col = rep(c("red", "purple"), c(5, 4)),
+        main = "Boxplot per sample group", xlab = "",
+        ylab = "Raw Read Count")
+mtext("Sample and sample group, highlighted", side = 1, line = 4)
+
+# Adding a legend to the boxplot
+legend("topright", lty = 1:2, cex = 0.58,
+       legend = c("Control", "Case"),
+       col = c("red", "purple"))
+```
+
+```{r Visualizing the dataset- density plot and scatterplot}
+library(affy)
+library(scales)
+
+## Density plot
+# Assigning two default colours that will be used in this entire project
+myColors <- hue_pal()(2)
+
+# Generating a density plot
+plotDensity(log2(dataset + 0.1), col=rep(myColors, each=3),
+            lty=c(1:ncol(dataset)), xlab='Log2(count)',
+            main='Expression Distribution')
+
+# Adding an abline and legend
+legend("topright", lty = 1:2, cex = 0.58,
+       legend = colnames(dataset),
+       col = rep(myColors, c(5, 4)))
+abline(v=-1.5, lwd=1, col='red', lty=2)
+
+## Scatterplot
+plot(log2(dataset[,2]), log2(dataset[,8]), type='p',
+     main = paste("Comparison data points from", names(dataset[2]), "and", names(dataset[8])),
+     xlab = paste("Raw counts (log2)", names(dataset[2])), 
+     ylab = paste("Raw counts (log2)", names(dataset[8])))
+abline(lm(log2(dataset[,8] + 1) ~ log2(dataset[,2] + 1)), col="red")
+
+plot(log2(dataset[,4]), log2(dataset[,7]), type='p',
+     main = paste("Comparison data points from", names(dataset[4]), "and", names(dataset[7])),
+     xlab = paste("Raw counts (log2)", names(dataset[4])), 
+     ylab = paste("Raw counts (log2)", names(dataset[7])))
+abline(lm(log2(dataset[,4] + 1) ~ log2(dataset[,7] + 1)), col="red")
+```
+
+```{r Visualizing the dataset- MA-plot}
+# Creating a temp dataset
+y <- dataset[, c(2, 8)]
+
+# Making a MA-plot using rowMeans
+ma.plot(rowMeans(log2(y + 0.1)), log2(y[, 1] + 0.1) - log2(y[, 2] + 0.1), cex=1)
+title(paste("MA-plot for samples", names(y[1]), "and", names(y[2])))
+
+# Creating yet another temp dataset
+x <- dataset[, c(4, 7)]
+
+# Making a MA-plot using rowMeans
+ma.plot(rowMeans(log2(x + 0.1)), log2(x[, 1] + 0.1) - log2(x[, 2] + 0.1), cex=1)
+title(paste("MA-plot for samples", names(x[1]), "and", names(x[2])))
+```
+
+```{r Visualizing the dataset- normalization before heatmaps}
+barplot(colSums(dataset) / 1000000,
+        main = "Read counts for GSE134993",
+        col = rep(myColors, each = c(5, 4)),
+        xlab = "Sample", ylab = "Sequencing depth [millions]")
+legend("topright", lty = 1:2, cex = 0.58,
+       legend = c("Control [WT]", "Case [KO]"), col = myColors)
+
+library('DESeq2')
+
+# DESeq2 will construct a SummarizedExperiment object and combine this 
+# into a 'DESeqDataSet' object. The 'design' argument usually indicates the 
+# experimental design using the condition(s) names as a 'factor', for now we use just '~ 1'
+(ddsMat <- DESeqDataSetFromMatrix(countData = dataset,
+                                  colData = data.frame(samples = names(dataset)),
+                                  design = ~ 1))
+
+# Perform normalization
+rld.dds <- rlog(ddsMat)
+# 'Extract' normalized values
+rld <- assay(rld.dds)
+head(rld)
+
+# Calculate basic distance metric (using euclidean distance, see '?dist')
+sampledists <- dist( t( rld ))
+
+# Convert the dist object into a matrix for future analysis
+sampledist.matrix <- as.matrix(sampledists)
+```
+
+```{r Visualizing the dataset- creating a pheatmap}
+library('pheatmap')
+
+annotation <- data.frame(Group = factor(c(rep(1, each = 5), rep(2, each = 4)),
+                                           labels = c("WT", "KO")))
+
+# Set the rownames of the annotation dataframe to the sample names (required)
+rownames(annotation) <- names(dataset)
+
+pheatmap(sampledist.matrix, show_colnames = FALSE,
+         annotation_col = annotation,
+         clustering_distance_rows = sampledists,
+         clustering_distance_cols = sampledists,
+         main = "Euclidean Sample Distances")
+```
+
+```{r Visualizing the dataset- MDS}
+library('PoiClaClu')
+library('ggplot2')
+# Use the raw (not r-log transformed!) counts
+dds <- assay(ddsMat)
+poisd <- PoissonDistance( t(dds) )
+# Extract the matrix with distances
+samplePoisDistMatrix <- as.matrix(poisd$dd)
+# Calculate the MDS and get the X- and Y-coordinates
+mdsPoisData <- data.frame( cmdscale(samplePoisDistMatrix) )
+
+# And set some better readable names for the columns
+names(mdsPoisData) <- c('x_coord', 'y_coord')
+
+# Separate the annotation factor (as the variable name is used as label)
+Groups <- factor(c(rep(1, each = 5), rep(2, each = 4)), 
+                 labels = c("WT", "KO"))
+coldata <- names(dataset)
+
+# Create the plot using ggplot
+ggplot(mdsPoisData, aes(x_coord, y_coord, color = Groups, label = coldata)) + 
+  geom_text(size = 4) +
+  ggtitle('Multi Dimensional Scaling') +
+  labs(x = "Poisson Distance", y = "Poisson Distance") +
+  theme_bw()
+```
+In onderstaand figuur is duidelijk te zien dat erin WT-groep grote verschillen vertoond in vergelijking met de KO-groep. WT_3 en WT_5 liggen vrij dicht bij elkaar. Dit zijn dus twee kandidaten om mee door te gaan als er gekozen wordt om een of twee samples weg te doen. Voor het experiment zijn minimaal drie samples per groep nodig, dit betekent dat er nog minimaal een andere sample bij moet. Kijkend naar het figuur kan er eenvoudig afstand van WT_1 gedaan worden; dit is een sample die erg afstandelijk is van alle andere samples. Dat laat WT_2 en WT_4 over, deze twee samples liggen over het algemeen dicht bij WT_3 en WT_5. Hierbij is de afstand tussen de twee en WT_4 het minste (slechts plusminus 3-4 op de y-as); de afstand tussen de twee samples en WT_2 is ook rond hetzelfde. Dit laat de optie open om samen met WT_3, WT_5 en beide andere samples door te gaan of van eentje afstand te doen. Als er wordt gekozen om met beide door te gaan, is de afstand opeens veel groter (-4:6) dan wanneer er wordt gekozen om een van twee te laten vallen (2:6 ; -4:2). Om zo min mogelijk ruis te creëren is er voor gekozen om door te gaan met WT_3, WT_5 en WT_4 en daarmee WT_2 en WT_1 te filteren.
+
+```{r Visualzing the dataset- PCA}
+library(BiocGenerics)
+
+# Calculate PCA data
+data <- plotPCA(rld.dds, intgroup = c('samples'), returnData = TRUE)
+
+# Calculate the percentage of each principal component
+# Only used in the axis-labels
+percentVar <- round(100 * attr(data, 'percentVar'))
+
+# Create the plot using ggplot
+ggplot(data, aes(PC1, PC2, color = Groups, label = coldata)) + 
+  geom_text(size = 4) +
+  ggtitle("Principal Component Analysis for RNA-Seq data") + 
+  xlab(paste0("PC1: ", percentVar[1], "% variance")) + 
+  ylab(paste0("PC2: ", percentVar[2], "% variance")) +
+  theme_bw()
+```
+Het artikel heeft het niet over het feit of het nulwaarden verwijderen, ook vermeldt het niets over verwijdering van samples. Het verwijderen van nulwaarden heeft in sommige opzichten een voordeel, maar kan soms ook nadelig werken met hoe de opzet van een onderzoek is geregeld. [nog verder uitwerken]
+
+```{r Pre-processing of the dataset}
+new.dataset <- dataset[, c(3:9)]
+new.dataset$RowMean <- rowMeans(new.dataset)
+new.dataset$RowSum <- rowSums(new.dataset)
+View(new.dataset)
+
+keep <- which( new.dataset$RowSum > 5)
+filtered.dataset <- new.dataset[keep ,]
+
+cat("The number of rows that are deleted:", nrow(new.dataset) - nrow(filtered.dataset), "\n")
+
+dataset.fpm <- log2(fpm(ddsMat, robust = TRUE) + 1)
+View(dataset.fpm)
+new.dataset.fpm <- dataset.fpm[, c(3:9)]
+
+keep.fpm <- which(rowSums(new.dataset.fpm) > 5)
+filtered.dataset.fpm <- new.dataset.fpm[keep ,]
+
+cat("The number of rows that are deleted:", nrow(new.dataset.fpm) - nrow(filtered.dataset.fpm), "\n")
+```
+
+```{r}
+
+```
+
+
+
+
