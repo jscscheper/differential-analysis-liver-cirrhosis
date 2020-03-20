@@ -2,9 +2,11 @@ This README belongs to project Thema 07 from Dennis Scheper.
 
 # All files and their description
 - DennisScheper_thema07.Rmd
-	Main script.
+
+Main script.
 
 - data/
-	Nine seperate files, each for one sample. Files are from two different groups: control (WT)
-	and case (KO). DennisScheper_thema07.Rmd constructs one data object from these nine files,
-	each file having their own column.
+
+Nine seperate files, each for one sample. Files are from two different groups: control (WT)
+and case (KO). DennisScheper_thema07.Rmd constructs one data object from these nine files,
+each file having their own column.
