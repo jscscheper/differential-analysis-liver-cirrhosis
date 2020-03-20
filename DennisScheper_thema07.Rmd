@@ -3,8 +3,8 @@ title: "thema07"
 author: "Dennis Scheper"
 date: "2/25/2020"
 output:
-  html_document: default
   pdf_document: default
+  html_document: default
 ---
 
 ```{r setup, include=FALSE}
@@ -15,16 +15,13 @@ De data komt in negen verschillende files, elke daarvan bevat een simpele gene-I
 
 ```{r Merging all data into one dataset} 
 ## Runs only on first ever run and constructs one data object from nine seperate files
-if(exists(file.names) == F){
+
 file.names <- list.files('./data/')
 
 setwd('./data/')
 sapply(file.names, FUN = function(file.name) {
-  system(paste("gunzip", file.name)) 
-  })
-}
-
-file.names <- list.files('./data/')
+    system(paste("gunzip", file.name)) 
+})
 
 ## Function for reading in files
 read_sample <- function(file.name) {
@@ -50,6 +47,8 @@ for (file.name in file.names[2:9]) {
 
 # Renaming the 'V1' column to 'Gene-ID'
 names(dataset)[1] <- "Gene-ID"
+
+head(dataset)
 
 library(pander)
 pander(head(dataset))
