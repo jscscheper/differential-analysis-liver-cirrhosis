@@ -11,6 +11,10 @@ output:
 knitr::opts_chunk$set(cache = T)
 ```
 
+```{r, include=FALSE}
+options(tinytex.verbose = TRUE)
+```
+
 De data komt in negen verschillende files, elke daarvan bevat een simpele gene-ID column en een (rauwe) counter van die specifieke gen. De volgende codeblok heeft als functie om alle individuele files in een dataobject te stoppen. De rijnamen zullen de ID's worden, als dit ook geldt voor elk file. 
 
 ```{r Merging all data into one dataset} 
