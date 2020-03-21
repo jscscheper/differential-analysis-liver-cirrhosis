@@ -275,6 +275,7 @@ keep <- rowSums(cpm(DGEList.object) > 0.5) >= 3
 table(keep)
 
 DGEList.object <- DGEList.object[keep, , keep.lib.sizes=FALSE]
+View(DGEList.object$counts)
 ```
 
 
@@ -294,14 +295,31 @@ dataset.fpm$control.mean <- control.mean
 
 # Calculate the fold change (FC) and add it to the dataset
 dataset.fpm$FC <- control.mean - test.mean
-
 hist(dataset.fpm$FC, xlab = "log2 Fold Change", 
      breaks = 50, main = "log2 Fold Change [Control vs Test]")
 abline(v = c(-1, 1), col = "red")
 ```
 
-```{r Using bioconstructor packages}
+Het onderzoek noemt geen specifieke packages die zijn gebruikt voor statistiek, wel noemt het GraphPad Prism voor het constructen van figuren. Dit laat dus ruimte over om zelf packages te kiezen, daarom wordt er verder gewerkt met DESeq en edgeR.
 
+```{r Using bioconstructor packages - with DESeq & edgeR}
+## DESeq
+# The Groups variable is re-used here
+counts <- new.dataset
+wt_vs_ko <- factor(c(rep(1, each = 3), rep(2, each = 4)), labels = c("WT", "KO"))
+    
+# Constructing the design matrix
+design <- model.matrix(~ wt_vs_ko)
+
+ddsMat <- DESeqDataSetFromMatrix(countData = counts,
+                                 colData = data.frame(samples = names(counts)),
+                                 design = design)
+dds <- DESeq(ddsMat)
+# Instead of using contrast we use name, because we deal with an individual effect
+## The name was 'wt_vs_ko' and 'KO' was added in the design part
+(res <- results(dds, alpha = 0.05))
+summary(res)
+plotMA(res)
 ```
 
 
