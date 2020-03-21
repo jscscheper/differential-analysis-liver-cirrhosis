@@ -174,9 +174,9 @@ library('DESeq2')
 # DESeq2 will construct a SummarizedExperiment object and combine this 
 # into a 'DESeqDataSet' object. The 'design' argument usually indicates the 
 # experimental design using the condition(s) names as a 'factor', for now we use just '~ 1'
-(ddsMat <- DESeqDataSetFromMatrix(countData = dataset,
+ddsMat <- DESeqDataSetFromMatrix(countData = dataset,
                                   colData = data.frame(samples = names(dataset)),
-                                  design = ~ 1))
+                                  design = ~ 1)
 
 # Perform normalization
 rld.dds <- rlog(ddsMat)
@@ -261,25 +261,25 @@ ggplot(data, aes(PC1, PC2, color = Groups, label = coldata)) +
 Het artikel heeft het niet over het feit of het nulwaarden verwijderen, ook vermeldt het niets over verwijdering van samples. Het verwijderen van nulwaarden heeft in sommige opzichten een voordeel, maar kan soms ook nadelig werken met hoe de opzet van een onderzoek is geregeld. [nog verder uitwerken]
 
 ```{r Pre-processing of the dataset}
+# Removing samples that will not be used any longer 
 new.dataset <- dataset[, c(3:9)]
-new.dataset$RowMean <- rowMeans(new.dataset)
-new.dataset$RowSum <- rowSums(new.dataset)
+Groups <- factor(c(rep(1, each = 3), rep(2, each = 4)), 
+                 labels = c("WT", "KO"))
 
-keep <- which( new.dataset$RowSum > 5)
-filtered.dataset <- new.dataset[keep ,]
+library("edgeR")
+# Construct a DGEList object
+DGEList.object <- DGEList(counts = new.dataset, group = Groups)
+# Filter out low counts that do not have at least a count of 10 and be in at least 3 libraries/ columns
+keep <- rowSums(cpm(DGEList.object) > 0.5) >= 3
+# Table reports on how many genes will be dropped ('FALSE') and kept ('TRUE')
+table(keep)
 
-cat("The number of rows that are deleted:", nrow(new.dataset) - nrow(filtered.dataset), "\n")
-
-dataset.fpm <- log2(fpm(ddsMat, robust = TRUE) + 1)
-new.dataset.fpm <- dataset.fpm[, c(3:9)]
-
-keep.fpm <- which(rowSums(new.dataset.fpm) > 5)
-filtered.dataset.fpm <- new.dataset.fpm[keep ,]
-
-cat("The number of rows that are deleted:", nrow(new.dataset.fpm) - nrow(filtered.dataset.fpm), "\n")
+DGEList.object <- DGEList.object[keep, , keep.lib.sizes=FALSE]
 ```
 
-```{r}
+
+
+```{r The FC factor}
 
 ```
 
