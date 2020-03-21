@@ -278,11 +278,31 @@ DGEList.object <- DGEList.object[keep, , keep.lib.sizes=FALSE]
 ```
 
 
-
 ```{r The FC factor}
+# The following code will be about every gene so we'll create a
+# pre-processed fmp-normalized dataset from ddsMat
+dataset.fpm <- as.data.frame(log2( fpm(ddsMat, robust = TRUE) + 1 ))
+# Remove unnecessary samples
+dataset.fpm <- dataset.fpm[, 3:9]
 
+# Calculate the mean of each gene per control group
+control.mean <- apply(dataset.fpm[, 1:3], 1, mean)
+# Calculate the mean of each gene per test group and both add to dataset
+test.mean <- apply(dataset.fpm[, 4:7], 1, mean)
+dataset.fpm$test.mean <- test.mean
+dataset.fpm$control.mean <- control.mean
+
+# Calculate the fold change (FC) and add it to the dataset
+dataset.fpm$FC <- control.mean - test.mean
+
+hist(dataset.fpm$FC, xlab = "log2 Fold Change", 
+     breaks = 50, main = "log2 Fold Change [Control vs Test]")
+abline(v = c(-1, 1), col = "red")
 ```
 
+```{r Using bioconstructor packages}
+
+```
 
 
 
