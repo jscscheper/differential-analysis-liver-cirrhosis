@@ -262,18 +262,18 @@ Het artikel heeft het niet over het feit of het nulwaarden verwijderen, ook verm
 ```{r Pre-processing of the dataset}
 # Removing samples that will not be used any longer 
 new.dataset <- dataset[, c(3:9)]
-Groups <- factor(c(rep(1, each = 3), rep(2, each = 4)), 
+condition <- factor(c(rep(1, each = 3), rep(2, each = 4)), 
                  labels = c("WT", "KO"))
 
 library("edgeR")
 # Construct a DGEList object
-DGEList.object <- DGEList(counts = new.dataset, group = Groups)
+DGE <- DGEList(counts = new.dataset, group = condition)
 # Filter out low counts that do not have at least a count of 10 and be in at least 3 libraries/ columns
-keep <- rowSums(cpm(DGEList.object) > 0.5) >= 3
+keep <- rowSums(cpm(DGE) > 0.5) >= 3
 # Table reports on how many genes will be dropped ('FALSE') and kept ('TRUE')
 table(keep)
 
-DGEList.object <- DGEList.object[keep, , keep.lib.sizes=FALSE]
+DGE.normalized <- DGE[keep, , keep.lib.sizes=FALSE]
 ```
 
 
@@ -300,17 +300,14 @@ abline(v = c(-1, 1), col = "red")
 
 Het onderzoek noemt geen specifieke packages die zijn gebruikt voor statistiek, wel noemt het GraphPad Prism voor het constructen van figuren. Dit laat dus ruimte over om zelf packages te kiezen, daarom wordt er verder gewerkt met DESeq en edgeR.
 
-```{r Using bioconstructor packages - with DESeq & edgeR}
+```{r Using bioconstructor packages - with DESeq}
 ## DESeq
-library('DESeq2')
+library("DESeq2")
 # Using the variable new.dataset (dataset before normalisation)
 counts <- as.matrix(new.dataset)
 
-# Constructing a condition (first three are controls (WT), second four are tests (KO))
-condition <- factor(c(rep("WT", 3), rep("KO", 4)))
-
 # Relevel the condition so that 'WT' is the reference
-condition <- relevel(condition, ref = 'WT')
+condition <- relevel(condition, ref = "WT")
     
 # Constructing the colData argument for ddsMat
 coldata <- data.frame(row.names = colnames(counts), condition)
@@ -329,4 +326,22 @@ summary(res)
 plotMA(res, main = "WT vs KO")
 plotMA(resLFC, main = "WT vs KO - corrected with type = 'apeglm'")
 ```
+
+```{r Using bioconstructor packages - with edgeR}
+## edgeR
+# Note: We already used edgeR in 'Pre-processing of the dataset'; 
+# we'll continue where we left off
+library("edgeR")
+DGE
+y <- calcNormFactors(DGE)
+design <- model.matrix(~ condition)
+y <- estimateDisp(y, design)
+
+fit <- glmQLFit(y, design)
+lrt <- glmLRT(fit)
+qlf <- glmQLFTest(fit)
+topTags(qlf)
+topTags(lrt)
+```
+
 
