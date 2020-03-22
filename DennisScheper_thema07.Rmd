@@ -275,7 +275,6 @@ keep <- rowSums(cpm(DGEList.object) > 0.5) >= 3
 table(keep)
 
 DGEList.object <- DGEList.object[keep, , keep.lib.sizes=FALSE]
-View(DGEList.object$counts)
 ```
 
 
@@ -304,23 +303,31 @@ Het onderzoek noemt geen specifieke packages die zijn gebruikt voor statistiek, 
 
 ```{r Using bioconstructor packages - with DESeq & edgeR}
 ## DESeq
-# The Groups variable is re-used here
-counts <- new.dataset
-wt_vs_ko <- factor(c(rep(1, each = 3), rep(2, each = 4)), labels = c("WT", "KO"))
+library('DESeq2')
+# Using the variable new.dataset (dataset before normalisation)
+counts <- as.matrix(new.dataset)
+
+# Constructing a condition (first three are controls (WT), second four are tests (KO))
+condition <- factor(c(rep("WT", 3), rep("KO", 4)))
+
+# Relevel the condition so that 'WT' is the reference
+condition <- relevel(condition, ref = 'WT')
     
-# Constructing the design matrix
-design <- model.matrix(~ wt_vs_ko)
+# Constructing the colData argument for ddsMat
+coldata <- data.frame(row.names = colnames(counts), condition)
 
 ddsMat <- DESeqDataSetFromMatrix(countData = counts,
-                                 colData = data.frame(samples = names(counts)),
-                                 design = design)
+                                 colData = coldata,
+                                 design = ~ condition)
 dds <- DESeq(ddsMat)
+
 # Instead of using contrast we use name, because we deal with an individual effect
-## The name was 'wt_vs_ko' and 'KO' was added in the design part
-(res <- results(dds, alpha = 0.05))
+res <- results(dds, alpha = 0.05, name = "condition_KO_vs_WT")
+# Using lfcShrink with the type = 'apeglm' (seperate package), which is less bias than type = 'normal'
+resLFC <- lfcShrink(dds, coef="condition_KO_vs_WT", type = "apeglm")
 summary(res)
-plotMA(res)
+
+plotMA(res, main = "WT vs KO")
+plotMA(resLFC, main = "WT vs KO - corrected with apeglm")
 ```
-
-
 
