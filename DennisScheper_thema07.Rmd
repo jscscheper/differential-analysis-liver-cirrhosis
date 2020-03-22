@@ -327,6 +327,6 @@ resLFC <- lfcShrink(dds, coef="condition_KO_vs_WT", type = "apeglm")
 summary(res)
 
 plotMA(res, main = "WT vs KO")
-plotMA(resLFC, main = "WT vs KO - corrected with apeglm")
+plotMA(resLFC, main = "WT vs KO - corrected with type = 'apeglm'")
 ```
 
