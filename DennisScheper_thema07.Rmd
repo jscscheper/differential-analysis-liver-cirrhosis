@@ -319,9 +319,9 @@ dds <- DESeq(ddsMat)
 
 # Instead of using contrast we use name, because we deal with an individual effect
 res <- results(dds, alpha = 0.05, name = "condition_KO_vs_WT")
+summary(res)
 # Using lfcShrink with the type = 'apeglm' (seperate package), which is less bias than type = 'normal'
 resLFC <- lfcShrink(dds, coef="condition_KO_vs_WT", type = "apeglm")
-summary(res)
 
 plotMA(res, main = "WT vs KO")
 plotMA(resLFC, main = "WT vs KO - corrected with type = 'apeglm'")
@@ -369,6 +369,82 @@ deGenes <- rownames(qtr)[as.logical(deGenes)]
 # Plotting the result from deGenes
 plotSmear(qtr, de.tags = deGenes)
 abline(h=c(-1, 1), col = 2)
+```
+
+```{r Volcano plot- finding DEGs}
+# Combining normalized counts with output of DESeq (from the 'results' function) into a single dataframe
+# 'rld'-object: rlog-normalized data from chapter 3.5.1
+# 'res'-object: the output of the DESeq2 'results' function (DESeqResults object) containing
+#               calculated (adjusted)p-values, fold changes etc.
+deseq.results <- cbind(rld[, c(3:9)], 
+                       # Get the actual values from the 'listData' slot
+                       as.data.frame(resLFC@listData))
+
+pval_threshold <- 0.05
+logfc_threshold <- 1
+
+# Find DEGs (FDR < 0.05 and absolute (non-log) fold change >= 2)
+deseq.threshold <- as.factor(abs(deseq.results$log2FoldChange) >= logfc_threshold & 
+                             deseq.results$padj < pval_threshold)
+
+# Get the indices of interesting genes using the threshold
+xi <- which(deseq.threshold == TRUE)
+
+
+# Number of interesting genes
+cat("Number of possible DEGs:", length(xi))
+```
+
+
+```{r Volcano plot- plotting}
+# Base plot
+with(deseq.results, plot(log2FoldChange, -log10(padj), pch=20,
+                         main=paste("Control (WT) vs test (KO)  DEGs according to DESeq2",
+                               "with FDR <= 0.05 and absolute FC >= 2", sep="\n"),
+                         xlim=c(-7.5,10), ylim=c(0,175), xaxt = 'n'))
+
+# Add custom x-axis with more ticks
+axis(side = 1, at = seq(-8, 10, 2))
+
+with(subset(deseq.results, padj < pval_threshold ), 
+     # Add points for statistically significant genes
+     points(log2FoldChange, -log10(padj), pch=20))
+
+with(subset(deseq.results, abs(log2FoldChange) > logfc_threshold), 
+     # Add points for expression > logfc_threshold
+     points(log2FoldChange, -log10(padj), pch=20, col="orange"))
+
+with(subset(deseq.results, padj < pval_threshold & abs(log2FoldChange) > logfc_threshold), 
+    # Add points based on both significance and expression
+     points(log2FoldChange, -log10(padj), pch=20, col="red"))
+
+# Add threshold lines
+abline(h=-log10(pval_threshold), lwd=1.5, lty=2, col='gray')
+abline(v=c(-logfc_threshold, logfc_threshold), lwd=1.5, lty=2, col='gray')
+```
+
+```{r Venn diagram}
+# edgeR data:
+#   Get the set using topTags from the output of the
+#   "Genewise Negative Binomial Generalized Linear Models with Quasi-likelihood Tests"
+#   otherwise known as the 'glmQLFit' function from edgeR
+ttags <- as.data.frame(topTags(qtr, n = nrow(qtr)))
+
+# Filter on adjusted p-value and get the rownames
+# edgeR
+edgeR.degs <- row.names(ttags[ttags$FDR <= pval_threshold,])
+# DESeq2
+DESeq.degs <- row.names(deseq.results[deseq.results$padj <= pval_threshold,])
+
+# Alternative method using the `gplots` library
+library(gplots)
+# Create a Venn-diagram given just the list of gene-names for both sets
+venn(list(edgeR = edgeR.degs,
+          DESeq = DESeq.degs))
+
+boxplot(res$log2FoldChange, qtr$table$logFC,
+        main = "log-FC for all DEGs by package",
+        names = c("DESeq2", "edgeR"))
 ```
 
 
