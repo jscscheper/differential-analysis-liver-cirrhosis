@@ -18,7 +18,7 @@ De data komt in negen verschillende files, elke daarvan bevat een simpele gene-I
 
 ```{r Merging all data into one dataset} 
 ## Runs only on first ever run and constructs one data object from nine seperate files
-
+getwd()
 file.names <- list.files('./data/')
 
 setwd('./data/')
@@ -380,6 +380,8 @@ deseq.results <- cbind(rld[, c(3:9)],
                        # Get the actual values from the 'listData' slot
                        as.data.frame(resLFC@listData))
 
+deseq.results <- na.omit(deseq.results)
+
 pval_threshold <- 0.05
 logfc_threshold <- 1
 
@@ -447,4 +449,11 @@ boxplot(res$log2FoldChange, qtr$table$logFC,
         names = c("DESeq2", "edgeR"))
 ```
 
+```{r}
+# Write gene names to a file
+write.table(edgeR.degs, file = "../edger-deg-names.txt",
+            row.names = FALSE, quote = FALSE, col.names = FALSE)
+write.table(DESeq.degs, file = "../data/deseq-deg-names.txt",
+            row.names = FALSE, quote = FALSE, col.names = FALSE)
+```
 
