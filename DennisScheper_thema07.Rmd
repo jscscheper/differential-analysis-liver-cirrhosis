@@ -120,28 +120,28 @@ library(scales)
 myColors <- hue_pal()(2)
 
 # Generating a density plot
-plotDensity(log2(dataset + 0.1), col=rep(myColors, each=3),
-            lty=c(1:ncol(dataset)), xlab='Log2(count)',
-            ylab="Density", main='Expression Distribution')
+plotDensity(log2(dataset + 0.1), col = rep(myColors, each=3),
+            lty = c(1:ncol(dataset)), xlab = 'Log2(count)',
+            ylab = "Density", main = 'Expression Distribution')
 
 # Adding an abline and legend
 legend("topright", lty = 1:2, cex = 0.58,
        legend = colnames(dataset),
        col = rep(myColors, c(5, 4)))
-abline(v=-1.5, lwd=1, col='red', lty=2)
+abline(v = -1.5, lwd = 1, col = 'red', lty = 2)
 
 ## Scatterplots
-plot(log2(dataset[,2]), log2(dataset[,8]), type='p',
+plot(log2(dataset[, 2]), log2(dataset[, 8]), type='p',
      main = paste("Comparison data points from", names(dataset[2]), "and", names(dataset[8])),
      xlab = paste("Raw counts (log2)", names(dataset[2])), 
      ylab = paste("Raw counts (log2)", names(dataset[8])))
-abline(lm(log2(dataset[,8] + 1) ~ log2(dataset[,2] + 1)), col="red")
+abline(lm(log2(dataset[, 8] + 1) ~ log2(dataset[, 2] + 1)), col="red")
 
-plot(log2(dataset[,4]), log2(dataset[,7]), type='p',
+plot(log2(dataset[, 4]), log2(dataset[, 7]), type='p',
      main = paste("Comparison data points from", names(dataset[4]), "and", names(dataset[7])),
      xlab = paste("Raw counts (log2)", names(dataset[4])), 
      ylab = paste("Raw counts (log2)", names(dataset[7])))
-abline(lm(log2(dataset[,4] + 1) ~ log2(dataset[,7] + 1)), col="red")
+abline(lm(log2(dataset[, 4] + 1) ~ log2(dataset[, 7] + 1)), col="red")
 ```
 \newpage
 
@@ -206,13 +206,14 @@ In een heatmap kan snel worden gezien of er verschillen in afstand zijn tussen g
 ```{r Visualizing the dataset- creating a pheatmap}
 library('pheatmap')
 
-annotation <- data.frame(Group = factor(c(rep(1, each = 5), rep(2, each = 4)),
-                                           labels = c("WT", "KO")))
+annotation <- data.frame(Group = factor(c(rep(1, each = 5), 
+                                          rep(2, each = 4)),
+                                        labels = c("WT", "KO")))
 
 # Set the rownames of the annotation dataframe to the sample names
 rownames(annotation) <- names(dataset)
 
-pheatmap(sampledist.matrix, show_colnames = ,
+pheatmap(sampledist.matrix, show_colnames = F,
          annotation_col = annotation,
          clustering_distance_rows = sampledists,
          clustering_distance_cols = sampledists,
@@ -238,8 +239,10 @@ mdsPoisData <- data.frame( cmdscale(samplePoisDistMatrix) )
 names(mdsPoisData) <- c('x_coord', 'y_coord')
 
 # Separate the annotation factor (as the variable name is used as label)
-Groups <- factor(c(rep(1, each = 5), rep(2, each = 4)), 
+Groups <- factor(c(rep(1, each = 5), 
+                   rep(2, each = 4)), 
                  labels = c("WT", "KO"))
+
 coldata <- names(dataset)
 
 # Create the plot using ggplot
@@ -275,13 +278,14 @@ ggplot(data, aes(PC1, PC2, color = Groups, label = coldata)) +
 \newpage
 
 ## Pre-processing
-Het artikel beschrijft geen manier van verwijdering van lage waardes, ook doet het niet aan het uitsluiten van bepaalde samplegroepen. 
+Het artikel beschrijft geen manier van verwijdering van lage waardes, ook doet het niet aan het uitsluiten van bepaalde samplegroepen. Dit geeft vrije hand om een eigen manier op te stellen. Er werd allereerst een nieuwe annotatie (conditie) aangemaakt, zonder WT_1 en WT_2. Vanwege de eenvoudigheid van edgeR is hiermee gewerkt om lage countdata te verwijderen. Vereiste was dat een waarde minimaal 10 moet zijn en in 3 columns moet voorkomen om mee door te kunnen.
 
 ```{r Pre-processing of the dataset}
 # Removing samples that will not be used any longer 
 new.dataset <- dataset[, c(3:9)]
-condition <- factor(c(rep(1, each = 3), rep(2, each = 4)), 
-                 labels = c("WT", "KO"))
+condition <- factor(c(rep(1, each = 3),
+                      rep(2, each = 4)), 
+                    labels = c("WT", "KO"))
 
 library("edgeR")
 # Construct a DGEList object
@@ -295,10 +299,10 @@ DGE.nolowcounts <- DGE[keep, , keep.lib.sizes=FALSE]
 ```
 \newpage
 
-## FC-factor
+## FC value
+Met het fold change (FC) waarde valt af te meten hoe de genexpressie onder andere omstandigheden, en daarmee in vergelijking met een controlegroep, gedraagt. Dit FC wordt gedaan op een fpm-schaal vanwege de grote waarden waarmee gewerkt wordt. Uit het onderstaande histogram kan gezien worden dat merendeel van de genen binnen de twee rode lijnen blijft, daarmee kan geconcludeerd worden dat grotendeel van de genen geen verandering in genexpressie ondergaat. Dit zegt niets over het aantal DEGs.
 
-
-```{r The FC factor}
+```{r The FC value}
 # The following code will be about every gene so we'll create a
 # pre-processed fmp-normalized dataset from ddsMat
 dataset.fpm <- as.data.frame(log2( fpm(ddsMat, robust = TRUE) + 1 ))
@@ -321,10 +325,12 @@ abline(v = c(-1, 1), col = "red")
 \newpage
 
 ## Normalisatie met DESeq2
-Het onderzoek noemt geen specifieke packages die zijn gebruikt voor statistiek, wel noemt het GraphPad Prism voor het constructen van figuren. Dit laat dus ruimte over om zelf packages te kiezen, daarom wordt er verder gewerkt met DESeq en edgeR.
+Het onderzoek noemt geen specifieke packages die zijn gebruikt voor statistiek, wel noemt het GraphPad Prism voor het constructen van figuren. Dit laat dus ruimte over om zelf packages te kiezen, daarom wordt er verder gewerkt met DESeq en edgeR. Eerst gaat er gewerkt worden met DESeq2. Omdat erin beide pakketten naamgeving van functies gelijk zijn, laden we edgeR uit en DESeq2 in. Om te kunnen werken met DESeq2 vereist een DESeq2-matrix aangemaakt te worden, hierop kan de normalisatie worden uitgevoerd. Uit de _summary_ van dit object kan worden afgelezen dat er van 18199 nonzero countdata 9.5% lowcount, 22% down en 24% up is. De functie lfcShrink, met type apeglm, want die bias dan het type normal, verwijdert het ruis dat gegenereert wordt door lowcounts.
 
 ```{r Using bioconstructor packages - with DESeq}
 ## DESeq
+# Unload edgeR because of the similiar function names (plotMA) in both packages
+if("package:edgeR" %in% search()) detach("package:edgeR", unload=TRUE) 
 library("DESeq2")
 # Using the variable new.dataset (dataset before normalisation)
 counts <- as.matrix(new.dataset)
@@ -343,7 +349,7 @@ dds <- DESeq(ddsMat)
 # Instead of using contrast we use name, because we deal with an individual effect
 res <- results(dds, alpha = 0.05, name = "condition_KO_vs_WT")
 summary(res)
-# Using lfcShrink with the type = 'apeglm' (seperate package), which is less bias than type = 'normal'
+# Using lfcShrink with type = 'apeglm' (seperate package), which is less bias than type = 'normal'
 resLFC <- lfcShrink(dds, coef="condition_KO_vs_WT", type = "apeglm")
 
 plotMA(res, main = "WT vs KO")
@@ -352,6 +358,7 @@ plotMA(resLFC, main = "WT vs KO - corrected with type = 'apeglm'")
 \newpage
 
 ## Normalisatie met edgeR
+Dan de andere normalisatiemethode, edgeR. Met edgeR filteren we ook met een p-waarde van 0.05, net als bij DESeq2. Hierbij worden er wat extra figuren aangemaakt tussen de normalisatiestappen door. Een MDS gebaseerd op normalisatiefactoren, waaruit kan worden opgemerkt dat WT_4 er verweg staat van de rest van de controlegroep en dat KO vrijwel geheel geclusterd staat. Daarbij wordt de spreiding tussen de DEGs bepaald, het resultaat is terug te zien in het BCVplot (de spreiding uitgedrukt in wortel). In dit geval neemt de spreidingstrend langzamerhand af, wat betekent dat er geen uitzonderlijke, hoge counts zijn gevonden. Spreiding is hoger bij genen met een lage countwaarde, wat het figuur ook eerst laat zien en neemt daarna geleidelijk af (gaat dus naar constante, grotere waardes). Het laatste figuur (plotSmear) laat een gelijke vertoning zien als plotMA bij DESeq2.
 
 ```{r Using bioconstructor packages - with edgeR}
 ## edgeR
@@ -361,34 +368,20 @@ library("edgeR")
 
 # Calculating normalization factors and construct a MDS
 dgList <- calcNormFactors(DGE.nolowcounts, method = "TMM")
-plotMDS(dgList)
+plotMDS(dgList, main = "MDS based on normalization factors (TMM)")
 
 # Setting up the model with var condition
 design <- model.matrix(~ condition)
 
 # Estimating the dispersion and perform a BCV
 dgList <- estimateDisp(dgList, design = design)
-plotBCV(dgList)
-
-# Calculating the LTR-test
-fit <- glmFit(dgList, design)
-ltr <- glmLRT(fit)
-topTags(ltr)
-
-# Choose what gene is a DEG (LTR)
-deGenes <- decideTestsDGE(ltr, p=0.05)
-deGenes <- rownames(ltr)[as.logical(deGenes)]
-
-# Plotting the result from deGenes
-plotSmear(ltr, de.tags = deGenes)
-abline(h=c(-1, 1), col = 2)
+plotBCV(dgList, main = "BCV based on dispersion")
 
 # Calculating the QTR-test
 fit <- glmQLFit(dgList, design)
 qtr <- glmQLFTest(fit)
-topTags(qtr)
 
-# Choose what gene is a DGE (QTR)
+# Choose what gene is a DEG (QTR)
 deGenes <- decideTestsDGE(qtr, p=0.05)
 deGenes <- rownames(qtr)[as.logical(deGenes)]
 
@@ -399,6 +392,7 @@ abline(h=c(-1, 1), col = 2)
 \newpage
 
 ## Het bepalen van DEGs
+Nu er ongeveer een beeld getekend is over hoeveel DEGs er zijn in de dataset, kan dat ook een echt getal opgemaakt worden. Een DEG voldoet aan een FDR van minder dan 0.05 en heeft een fold change van minimaal 2. Het getal wat hieruit rolt is 3305 DEGs.
 
 ```{r Volcano plot- finding DEGs}
 # Combining normalized counts with output of DESeq (from the 'results' function) into a single dataframe
@@ -428,6 +422,7 @@ cat("Number of possible DEGs:", length(xi))
 \newpage
 
 ## Opzetten volcanoplot
+Vanuit het vorige codeblok is het aantal DEGs bepaald en kan nu in een vulkaanplot worden weergegeven. Hieruit kan geconcludeerd worden dat er veel DEGs zijn, in zowel up als downrichting. Een grote groep genen is actief geworden en een ander deel heeft (veel) minder expressie.   
 
 ```{r Volcano plot- plotting}
 # Base plot
@@ -458,6 +453,7 @@ abline(v=c(-logfc_threshold, logfc_threshold), lwd=1.5, lty=2, col='gray')
 \newpage
 
 ## Venndiagram: verschil tussen DESeq2 en edgeR
+Omdat er twee verschillende methodes zijn gebruikt om te normaliseren kunnen er ook verschillen bestaan tussen de beiden. Een venndiagram laat mooi zien welke genen beide als DEGs zien en welken alleen worden opgepakt door slechts een van het stel. In het onderstaand venndiagram valt af te lezen dat de meeste gevonden worden door DESeq2, waarvan 7729 overeenkomen met de vondsten van edgeR, maar vindt 695 DEGs die niet door edgeR worden gevonden. Die vindt op zijn beurt weer 106 anderen die niet bekend zijn bij DESeq2. Ook wordt er een boxplot gegenereert uit de log-FC van beide pakketten. De spreiding is bij beide aanwezig. Hieruit kan niet worden gezegd welke methode beter/ schooner is.
 
 ```{r Venn diagram}
 # edgeR data:
@@ -493,11 +489,11 @@ boxplot(res$log2FoldChange, qtr$table$logFC,
 
 ## Externe hulp (>100 DEGs)
 
-```{r}
+```{r DAVID}
 # Write gene names to a file
-#write.table(edgeR.degs, file = "../data/edger-deg-names.txt",
-#            row.names = FALSE, quote = FALSE, col.names = FALSE)
-#write.table(DESeq.degs, file = "../data/deseq-deg-names.txt",
-#            row.names = FALSE, quote = FALSE, col.names = FALSE)
+write.table(edgeR.degs, file = "data_output/edger-deg-names.txt",
+            row.names = FALSE, quote = FALSE, col.names = FALSE)
+write.table(DESeq.degs, file = "data_output/deseq-deg-names.txt",
+            row.names = FALSE, quote = FALSE, col.names = FALSE)
 ```
 
