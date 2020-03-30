@@ -1,24 +1,25 @@
 ---
-title: "thema07"
+title: "Thema 07: Analysis of Gene Expression"
 author: "Dennis Scheper"
-date: "2/25/2020"
+date: "30/03/2020"
 output:
   pdf_document: default
 ---
 
 ```{r setup, include=FALSE}
-knitr::opts_chunk$set(cache = T)
-```
-
-```{r, include=FALSE}
+cat('\\pagebreak')
+knitr::opts_chunk$set(cache = T, message = F)
 options(tinytex.verbose = TRUE)
 ```
 
+# Thema 07: Analysis of Gene Expression
+Dit project gaat over het reproduceren van een _[onderzoek](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE134993)_ waarbij de vraag wordt gesteld of er een verband is tussen expressie van bepaalde genen en het ontwikkelen van leverziektes (leverfibrosis en -cirrosis). De onderzoekers kwamen op deze vraagstelling door te kijken naar genen van mensen die lijdden aan deze leverziekten. Vervolgens is het onderzoek zelf op muizen uitgevoerd. De muizen zijn in twee groepen opgedeeld: de controlegroep (WT) en een testgroep (KO). De muizen afkomstig van de testgroep ontwikkelden allemaal leverfibrosis. De genexpressie veranderde onder deze omstandigheden, dit is vergeleken met de controlegroep. Het bijbehorende artikel geeft niet veel informatie over hoe er gehandeld is met statistiek op de data, maar de lijndraad is aanwezig (bv. _p_ = 0.05).
+
+## Dataset opzetten
 De data komt in negen verschillende files, elke daarvan bevat een simpele gene-ID column en een (rauwe) counter van die specifieke gen. De volgende codeblok heeft als functie om alle individuele files in een dataobject te stoppen. De rijnamen zullen de ID's worden, als dit ook geldt voor elk file. 
 
 ```{r Merging all data into one dataset} 
-## Runs only on first ever run and constructs one data object from nine seperate files
-getwd()
+## Constructs one data object from nine seperate files
 file.names <- list.files('./data/')
 
 setwd('./data/')
@@ -30,12 +31,13 @@ sapply(file.names, FUN = function(file.name) {
 read_sample <- function(file.name) {
   ## Extract the sample name for naming the column
   sample.name.splitted <- strsplit(file.name, "_", fixed = TRUE)
-  sample.name <- sapply(sample.name.splitted, FUN = function(x){paste(x[3], substr(x[4], 1, 1), sep = "_")})
+  sample.name <- sapply(sample.name.splitted, 
+                        FUN = function(x){paste(x[3], substr(x[4], 1, 1), sep = "_")})
   ## Read the data, setting the 'V1' column as row.names (column 1)
   sample <- read.table(file.name, sep="\t", row.names = NULL)
   ## Rename the count column
   names(sample)[2] <- sample.name
-  ## Return a subset containing the [...] and sample name columns
+  ## Return a subset containing the information and sample name columns
   return(sample[c(1, 2)])
 }
 
@@ -51,17 +53,17 @@ for (file.name in file.names[2:9]) {
 # Renaming the 'V1' column to 'Gene-ID'
 names(dataset)[1] <- "Gene-ID"
 
-head(dataset)
-
 library(pander)
 pander(head(dataset))
 ```
+\newpage
 
-Nu we een dataobject hebben waar mee gewerkt kan worden, kan de data worden geanalyseerd. Er zijn nog wel een paar kleine aanpassingen nodig aan het dataobject. Hierbij werden alle potentiele NA's naar de waarde nul worden gezet, de column met de ID's van de genen werd verwijderd en naar de namen van de rijen omgezet. Ook zijn er indices aangemaakt voor de controle- en onderzoeksgroep om dit beter aan te geven in de code.
+## Aanpassingen aan dataset
+Nu we een dataobject hebben waar mee gewerkt kan worden, kan de data worden geanalyseerd. Er zijn nog wel een paar kleine aanpassingen nodig aan het dataobject. Hierbij werden alle potentiele NA's naar de waarde nul worden gezet, de column met de ID's van de genen verwijderd en naar de namen van de rijen omgezet. Ook zijn er indices aangemaakt voor de controle- en onderzoeksgroep om dit beter aan te geven in de code.
 
 ```{r Examine the dataset}
 # Assign first column (Gene-ID) to its own variable and as the names of the rows
-row.names(dataset) <- dataset[,1]
+row.names(dataset) <- dataset[, 1]
 as.data.frame <- dataset
 
 # Assiging case and control column indices
@@ -80,7 +82,9 @@ dataset <- dataset[!(row.names(dataset) %in% row.names.remove), ]
 cat("The dataset contains", dim(dataset)[1], "rows and", dim(dataset)[2], "columns.", "\n")
 head(dataset)
 ```
+\newpage
 
+## Visualisatie geven aan de dataset- boxplot
 Om een nog beter beeld te krijgen van de data, bijvoorbeeld de spreiding, de minimale en maximale waardes per samplegroep en het gemiddelde hiervan, zijn belangrijke graadmeters om te weten. Het volgende codeblok maakte, via de functie summary, deze informatie beschikbaar. Daarnaast is er per samplegroep een boxplot opgesteld waarin o.a. de spreiding en gemiddeldes goed te zijn. Uit de boxplots van de controlegroep (WT) valt op te merken dat WT_1 en WT_2 een veel grotere spreiding hebben dan de rest; dit kan problematiek veroorzaken in een van de vervolgstappen, met name in de normalisatiestap. De onderzoeksgroep (KO) vertoont tussen de verschillende samplegroepen spreiding, maar de spreiding is minder dan in de controlegroep. Alhoewel er minder spreiding is kan er wel voor gekozen worden van een sample afstand te doen, als dit nodig is.
 
 ```{r Visualizing the dataset- summary and boxplot}
@@ -100,7 +104,9 @@ legend("topright", lty = 1:2, cex = 0.58,
        legend = c("Control", "Case"),
        col = c("red", "purple"))
 ```
+\newpage
 
+## Visualisatie geven aan de dataset- density- en scatterplot
 In het volgende codeblok kijken we naar de expressie _density_ van elk samplegroep. Het figuur staat hieronder weergegeven op een log2-schaal. In het figuur valt te zien dat over het algemeen meer expressie van genen te zien is in de onderzoeksgroep dan in de controlegroep. Dit zou betekenen dat sommige genen hierin meer actief dan normaal of dat genen die eerst helemaal geen expressie vertoonden, vertonen nu wel expressie.
 
 Daarnaast zijn er twee scatterplots gemaakt, hierbij is bij elke plot een vergelijking gedaan tussen een sample van de onderzoeksgroep met een sample van de controlegroep. Dit is - net als bij de _density_ plot - op een log2-schaal. Deze plot kan een beter beeld geven of normalisatie nodig is of niet. Dit valt te zien aan de rode lijn: als elk gen ongeveer op de lijn valt, is normalisatie niet nodig of goed gegaan. De spreiding in dit figuur geeft al weer dat normalisatie wel dergelijk nodig is, maar om nog een beter beeld te krijgen werd deze plot omgezet in een MA-plot, zie hiervoor volgende codeblok.
@@ -137,7 +143,9 @@ plot(log2(dataset[,4]), log2(dataset[,7]), type='p',
      ylab = paste("Raw counts (log2)", names(dataset[7])))
 abline(lm(log2(dataset[,4] + 1) ~ log2(dataset[,7] + 1)), col="red")
 ```
+\newpage
 
+## Visualisatie geven aan de dataset- MA-plot
 De onderstaande MA-plots zijn op basis van de zelfde vier samplegroepen die gebruikt zijn voor de scatterplots. Het was al duidelijk dat normalisatie zeker nodig is; de MA-plots versterken dit argument. Mocht normalisatie niet nodig zijn, dan valt de rode lijn van een MA-plot op de blauwe lijn. In beide figuren is dit niet het geval, daarom is normalisatie nodig.
 
 ```{r Visualizing the dataset- MA-plot}
@@ -155,7 +163,9 @@ x <- dataset[, c(4, 7)]
 ma.plot(rowMeans(log2(x + 0.1)), log2(x[, 1] + 0.1) - log2(x[, 2] + 0.1), cex=1)
 title(paste("MA-plot for samples", names(x[1]), "and", names(x[2])))
 ```
+\newpage
 
+## Visualisatie geven aan de dataset- normalisatie 
 Om te kijken hoe de verdeling is geregeld voor de expressie van genen per samplegroep, werd er een barplot opgesteld per samplegroep waarin de gehele column bij elkaar is opgeteld (op een schaal van één miljoen). Hieruit komt weer hetzelfde naar voren als in de boxplotten: WT_1 en WT_2 zijn behoorlijke uitschieters in de controlegroep en de spreiding in de onderzoeksgroep valt opzich mee.
 
 Voor de rest werd er op een rlog-schaal genormaliseerd om uitschieters te verwijderen en daardoor een beter beeld te geven van de data die er echt toedoet. 
@@ -188,7 +198,9 @@ sampledists <- dist( t( rld ))
 # Convert the dist object into a matrix for future analysis
 sampledist.matrix <- as.matrix(sampledists)
 ```
+\newpage
 
+## Visualisatie geven aan de dataset- heatmap
 In een heatmap kan snel worden gezien of er verschillen in afstand zijn tussen groepen samples. Er valt niet veel bijzonders op te merken, althans er wel wat afstand tussen WT_1 en WT_4 en KO_1 en KO_2 te zien valt; dit kan een argument zijn om een van deze twee in de normalisatiestap te verwijderen. Voor de rest is er niet veel op te merken.
 
 ```{r Visualizing the dataset- creating a pheatmap}
@@ -206,7 +218,9 @@ pheatmap(sampledist.matrix, show_colnames = ,
          clustering_distance_cols = sampledists,
          main = "Euclidean Sample Distances")
 ```
+\newpage
 
+## Visualisatie geven aan de dataset- MDS
 In het volgende codeblok kijken we nog eens naar de afstand tussenin samples van beide groepen. Hiervoor werd er gebruikgemaakt van de zogeheten _Poisson Distance_. Het figuur hieronder laat zien dat er een opzich een groot verschil is in de afstand tussen de samples van beide groepen. Deze afstand is niet op rlog-schaal. In het volgende codeblok volgt een discussie over er samples worden verwijderd en welke samples dit zullen zijn.
 
 ```{r Visualizing the dataset- MDS}
@@ -235,7 +249,9 @@ ggplot(mdsPoisData, aes(x_coord, y_coord, color = Groups, label = coldata)) +
   labs(x = "Poisson Distance", y = "Poisson Distance") +
   theme_bw()
 ```
+\newpage
 
+## Visualisatie geven aan de dataset- PCA
 In onderstaand figuur is duidelijk te zien dat erin WT-groep grote verschillen vertoond in vergelijking met de KO-groep. WT_3 en WT_5 liggen vrij dicht bij elkaar. Dit zijn dus twee kandidaten om mee door te gaan als er gekozen wordt om een of twee samples weg te doen. Voor het experiment zijn minimaal drie samples per groep nodig, dit betekent dat er nog minimaal een andere sample bij moet. Kijkend naar het figuur kan er eenvoudig afstand van WT_1 gedaan worden; dit is een sample die erg afstandelijk is van alle andere samples. Dat laat WT_2 en WT_4 over, deze twee samples liggen over het algemeen dicht bij WT_3 en WT_5. Hierbij is de afstand tussen de twee en WT_4 het minste (slechts plusminus 3-4 op de y-as); de afstand tussen de twee samples en WT_2 is ook rond hetzelfde. Dit laat de optie open om samen met WT_3, WT_5 en beide andere samples door te gaan of van eentje afstand te doen. Als er wordt gekozen om met beide door te gaan, is de afstand opeens veel groter (-4:6) dan wanneer er wordt gekozen om een van twee te laten vallen (2:6 ; -4:2). Om zo min mogelijk ruis te creëren is er voor gekozen om door te gaan met WT_3, WT_5 en WT_4 en daarmee WT_2 en WT_1 te filteren.
 
 ```{r Visualzing the dataset- PCA}
@@ -256,8 +272,10 @@ ggplot(data, aes(PC1, PC2, color = Groups, label = coldata)) +
   ylab(paste0("PC2: ", percentVar[2], "% variance")) +
   theme_bw()
 ```
+\newpage
 
-Het artikel heeft het niet over het feit of het nulwaarden verwijderen, ook vermeldt het niets over verwijdering van samples. Het verwijderen van nulwaarden heeft in sommige opzichten een voordeel, maar kan soms ook nadelig werken met hoe de opzet van een onderzoek is geregeld. [nog verder uitwerken]
+## Pre-processing
+Het artikel beschrijft geen manier van verwijdering van lage waardes, ook doet het niet aan het uitsluiten van bepaalde samplegroepen. 
 
 ```{r Pre-processing of the dataset}
 # Removing samples that will not be used any longer 
@@ -275,6 +293,9 @@ table(keep)
 
 DGE.nolowcounts <- DGE[keep, , keep.lib.sizes=FALSE]
 ```
+\newpage
+
+## FC-factor
 
 
 ```{r The FC factor}
@@ -297,7 +318,9 @@ hist(dataset.fpm$FC, xlab = "log2 Fold Change",
      breaks = 50, main = "log2 Fold Change [Control vs Test]")
 abline(v = c(-1, 1), col = "red")
 ```
+\newpage
 
+## Normalisatie met DESeq2
 Het onderzoek noemt geen specifieke packages die zijn gebruikt voor statistiek, wel noemt het GraphPad Prism voor het constructen van figuren. Dit laat dus ruimte over om zelf packages te kiezen, daarom wordt er verder gewerkt met DESeq en edgeR.
 
 ```{r Using bioconstructor packages - with DESeq}
@@ -326,6 +349,9 @@ resLFC <- lfcShrink(dds, coef="condition_KO_vs_WT", type = "apeglm")
 plotMA(res, main = "WT vs KO")
 plotMA(resLFC, main = "WT vs KO - corrected with type = 'apeglm'")
 ```
+\newpage
+
+## Normalisatie met edgeR
 
 ```{r Using bioconstructor packages - with edgeR}
 ## edgeR
@@ -370,6 +396,9 @@ deGenes <- rownames(qtr)[as.logical(deGenes)]
 plotSmear(qtr, de.tags = deGenes)
 abline(h=c(-1, 1), col = 2)
 ```
+\newpage
+
+## Het bepalen van DEGs
 
 ```{r Volcano plot- finding DEGs}
 # Combining normalized counts with output of DESeq (from the 'results' function) into a single dataframe
@@ -396,7 +425,9 @@ xi <- which(deseq.threshold == TRUE)
 # Number of interesting genes
 cat("Number of possible DEGs:", length(xi))
 ```
+\newpage
 
+## Opzetten volcanoplot
 
 ```{r Volcano plot- plotting}
 # Base plot
@@ -424,6 +455,9 @@ with(subset(deseq.results, padj < pval_threshold & abs(log2FoldChange) > logfc_t
 abline(h=-log10(pval_threshold), lwd=1.5, lty=2, col='gray')
 abline(v=c(-logfc_threshold, logfc_threshold), lwd=1.5, lty=2, col='gray')
 ```
+\newpage
+
+## Venndiagram: verschil tussen DESeq2 en edgeR
 
 ```{r Venn diagram}
 # edgeR data:
@@ -448,12 +482,22 @@ boxplot(res$log2FoldChange, qtr$table$logFC,
         main = "log-FC for all DEGs by package",
         names = c("DESeq2", "edgeR"))
 ```
+\newpage
+
+## Een nieuwe heatmap
+
+```{r}
+
+```
+\newpage
+
+## Externe hulp (>100 DEGs)
 
 ```{r}
 # Write gene names to a file
-write.table(edgeR.degs, file = "../edger-deg-names.txt",
-            row.names = FALSE, quote = FALSE, col.names = FALSE)
-write.table(DESeq.degs, file = "../data/deseq-deg-names.txt",
-            row.names = FALSE, quote = FALSE, col.names = FALSE)
+#write.table(edgeR.degs, file = "../data/edger-deg-names.txt",
+#            row.names = FALSE, quote = FALSE, col.names = FALSE)
+#write.table(DESeq.degs, file = "../data/deseq-deg-names.txt",
+#            row.names = FALSE, quote = FALSE, col.names = FALSE)
 ```
 
