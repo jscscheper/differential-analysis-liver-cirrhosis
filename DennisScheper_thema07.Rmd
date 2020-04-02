@@ -189,6 +189,7 @@ ddsMat <- DESeqDataSetFromMatrix(countData = dataset,
 
 # Perform normalization
 rld.dds <- rlog(ddsMat)
+rld.dds
 # 'Extract' normalized values
 rld <- assay(rld.dds)
 
@@ -485,13 +486,40 @@ boxplot(res$log2FoldChange, qtr$table$logFC,
 ```{r Pheatmap}
 library('pheatmap')
 genes <- rownames(ttags[abs(ttags$logFC) >= 1, ])[1:30]
+
+# For simplifying indexing, make vars per group
 wt <- 1:3
 ko <- 4:7
 # Add the averages for both groups and (manually) calculate the log-FC
 deseq.results$wt <- rowMeans(deseq.results[, wt])
 deseq.results$ko <- rowMeans(deseq.results[, ko])
-deseq.results$rloglFC <- deseq.results$ko - deseq.results$wt
-replicate.lFC <- deseq.results[genes, ko] - deseq.results[genes, 'wt']
+deseq.results$rloglFC <- deseq.results$wt - deseq.results$ko
+replicate.lFC <- deseq.results[genes, wt] - deseq.results[genes, 'ko']
+
+
+# Making some adjustments to (factor) var condition to be suitable for use as anno_col
+condition <- as.data.frame(condition)
+colnames(condition) <- "Group"
+rownames(condition) <- names(deseq.results[c(wt, ko)])
+
+# Constructing a heatmap based on expression values only
+pheatmap(
+  deseq.results[genes, c(wt, ko)],
+  annotation_col = condition,
+  show_rownames=TRUE, 
+  main = "log2 (expression) for a subset of DESeq2 DEGs with FC >= 2"
+  )
+
+# Adding a new column that contains the average FC for all samples
+replicate.lFC$WTvsKO <- deseq.results[genes, 'rloglFC']
+
+# Constructing a heatmap based on FC
+pheatmap(
+  replicate.lFC,
+  cluster_cols = FALSE,
+  show_rownames = TRUE,
+  main = "log2 (expression) for a subset of DESeq2 DEGs with FC >= 2"
+)
 ```
 \newpage
 
