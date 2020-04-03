@@ -541,10 +541,22 @@ read.csv("DAVID/ID_kegg-pathways.csv", sep = ";")
 ```{r KEGG-pathway visualization}
 ## Bioconductor library
 library(pathview)
+library(pander)
+library(FGNet)
 
-## Example pathway IDs (for human, change organism key for other organisms)
-data("paths.hsa")
-pander(head(paths.hsa, n=5))
+## Prepare data for visualization
+deseq.degs.logfc <- subset(deseq.results, padj < pval_threshold, select = log2FoldChange)
+pander(head(deseq.degs.logfc))
+
+pathview(gene.data   =  deseq.degs.logfc,
+         pathway.id  =  "04146",
+         species     =  "mmu",
+         kegg.dir    =  "DAVID/"
+)
+
+list.files(pattern="mmu04146", full.names=T)
+getwd()
+keggview.graph(pathway.graph = "DAVID/mmu04146")
 ```
 
 
