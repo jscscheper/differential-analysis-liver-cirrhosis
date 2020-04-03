@@ -176,7 +176,7 @@ barplot(colSums(dataset) / 1e6,
         xlab = "Sample", ylab = "Sequencing depth [millions]")
 legend("topright", lty = 1:2, cex = 0.58,
        legend = c("Control [WT]", "Case [KO]"), col = myColors)
-BiocManager::install("DESeq2")
+
 library('DESeq2')
 
 # DESeq2 will construct a SummarizedExperiment object and combine this 
@@ -522,11 +522,9 @@ pheatmap(
 ```
 \newpage
 
-## Externe hulp (>100 DEGs)
+## Externe hulp (DAVID)
 
-Het onderzoek geeft zelf al een paar ID's van KEGG-pathways. Om dit te checken en een visualisatie te hebben van de pathways, voer ik het proces zelf ook uit. Het onderzoek maakt onderscheid tussen up- en downgereguleerde pathways.
-
-
+Het onderzoek geeft zelf al een paar ID's van KEGG-pathways. Om dit te checken en een visualisatie te hebben van de pathways, voerde ik het proces zelf ook uit. Het onderzoek maakt onderscheid tussen up- en downgereguleerde pathways.
 
 ```{r DAVID- writing to file}
 # Write gene names to a file
@@ -534,7 +532,11 @@ write.table(edgeR.degs, file = "data_output/edger-deg-names.txt",
             row.names = FALSE, quote = FALSE, col.names = FALSE)
 write.table(DESeq.degs, file = "data_output/deseq-deg-names.txt",
             row.names = FALSE, quote = FALSE, col.names = FALSE)
+
+# Read the csv file with IDs of the KEGG pathways mentioned in the article
+read.csv("DAVID/ID_kegg-pathways.csv", sep = ";")
 ```
+\newpage
 
 ```{r KEGG-pathway visualization}
 ## Bioconductor library
