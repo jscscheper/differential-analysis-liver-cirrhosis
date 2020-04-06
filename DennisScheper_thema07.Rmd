@@ -1,15 +1,16 @@
 ---
 title: "Thema 07: Analysis of Gene Expression"
 author: "Dennis Scheper"
-date: "30/03/2020"
+date: '`r format(Sys.time(), "%d %B, %Y")`'
 output:
-  pdf_document: default
+  pdf_document:
+    fig_caption: true
+  
 ---
 
 ```{r setup, include=FALSE}
-cat('\\pagebreak')
-knitr::opts_chunk$set(cache = T, message = F)
-options(tinytex.verbose = TRUE)
+knitr::opts_chunk$set(cache = T, message = F, warning = F)
+options(tinytex.verbose = TRUE) 
 ```
 
 # Thema 07: Analysis of Gene Expression
@@ -18,7 +19,7 @@ Dit project gaat over het reproduceren van een _[onderzoek](https://www.ncbi.nlm
 ## Dataset opzetten
 De data komt in negen verschillende files, elke daarvan bevat een simpele gene-ID column en een (rauwe) counter van die specifieke gen. De volgende codeblok heeft als functie om alle individuele files in een dataobject te stoppen. De rijnamen zullen de ID's worden, als dit ook geldt voor elk file. 
 
-```{r Merging all data into one dataset} 
+```{r Merging all data into one dataset, message=FALSE} 
 ## Constructs one data object from nine seperate files
 file.names <- list.files('./data/')
 
@@ -522,41 +523,49 @@ pheatmap(
 ```
 \newpage
 
-## Externe hulp (DAVID)
-
+## DAVID
 Het onderzoek geeft zelf al een paar ID's van KEGG-pathways. Om dit te checken en een visualisatie te hebben van de pathways, voerde ik het proces zelf ook uit. Het onderzoek maakt onderscheid tussen up- en downgereguleerde pathways.
 
 ```{r DAVID- writing to file}
 # Write gene names to a file
-write.table(edgeR.degs, file = "data_output/edger-deg-names.txt",
+write.table(edgeR.degs, file = "data_output/DAVID/edger-deg-names.txt",
             row.names = FALSE, quote = FALSE, col.names = FALSE)
-write.table(DESeq.degs, file = "data_output/deseq-deg-names.txt",
+write.table(DESeq.degs, file = "data_output/DAVID/deseq-deg-names.txt",
             row.names = FALSE, quote = FALSE, col.names = FALSE)
 
 # Read the csv file with IDs of the KEGG pathways mentioned in the article
-read.csv("DAVID/ID_kegg-pathways.csv", sep = ";")
+kegg.ids <- read.csv("data_output/ID_kegg-pathways.csv", sep = ";", colClasses = c(ID = "character"))
+pander(kegg.ids)
 ```
 \newpage
 
-```{r KEGG-pathway visualization}
-## Bioconductor library
+## KEGG pathways
+
+```{r KEGG-pathway visualization, fig.cap="KEGG Pathway"}
+# Bioconductor library
 library(pathview)
-library(pander)
-library(FGNet)
+library(EBImage)
 
-## Prepare data for visualization
+# Prepare data for visualization
 deseq.degs.logfc <- subset(deseq.results, padj < pval_threshold, select = log2FoldChange)
-pander(head(deseq.degs.logfc))
 
-pathview(gene.data   =  deseq.degs.logfc,
-         pathway.id  =  "04146",
-         species     =  "mmu",
-         kegg.dir    =  "DAVID/"
-)
+# Constructs a KEGG pathway and reads the image
+plot_pathway <- function(pid){
+  pathview(gene.data     = deseq.degs.logfc,
+           gene.idtype   = "symbol",
+           pathway.id    = pid, 
+           species       = "mmu")
+  img <- readImage(paste0("mmu", pid, ".pathview.png"))
+  # There are no titles or subtitles, did not work out as intended
+  plot(img)
+}
 
-list.files(pattern="mmu04146", full.names=T)
-getwd()
-keggview.graph(pathway.graph = "DAVID/mmu04146")
+# Set a new working directory (not necessary to do in the function itself)
+setwd("data_output/pathview_images")
+
+kegg.ids <- kegg.ids['ID']
+# Storing in a var because otherwise it prints unnecesasry information
+tmp <- sapply(kegg.ids[1:5, ], plot_pathway)
 ```
 
 
