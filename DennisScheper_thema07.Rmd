@@ -549,10 +549,17 @@ library(EBImage)
 # Prepare data for visualization
 deseq.degs.logfc <- subset(deseq.results, padj < pval_threshold, select = log2FoldChange)
 
+# Set a new working directory (not necessary to do in the function itself)
+setwd("data_output/pathview_images")
+
+## Check 'gene.idtype' argument possibilities
+data(gene.idtype.list); 
+pander(gene.idtype.list)
+
 # Constructs a KEGG pathway and reads the image
 plot_pathway <- function(pid){
   pathview(gene.data     = deseq.degs.logfc,
-           gene.idtype   = "symbol",
+           gene.idtype   = "_SYMBOL_",
            pathway.id    = pid, 
            species       = "mmu")
   img <- readImage(paste0("mmu", pid, ".pathview.png"))
@@ -560,12 +567,64 @@ plot_pathway <- function(pid){
   plot(img)
 }
 
-# Set a new working directory (not necessary to do in the function itself)
-setwd("data_output/pathview_images")
-
 kegg.ids <- kegg.ids['ID']
-# Storing in a var because otherwise it prints unnecesasry information
+# Storing in a var because otherwise it prints unnecessary information
 tmp <- sapply(kegg.ids[1:5, ], plot_pathway)
 ```
+\newpage
+
+## Get the Entrez IDs
+
+```{r Get the Entrez IDs}
+# Load the library
+library(biomaRt)
+
+# Use an alternative database server as the regular one sometimes has issues..
+ensembl <- useMart("ENSEMBL_MART_ENSEMBL", host="www.ensembl.org")
+
+# Select the 'ensembl' database
+ensembl <- useMart("ensembl")
+
+# Select the organism (mouse)
+ensembl <- useDataset('mmusculus_gene_ensembl', mart = ensembl)
+
+# Attributes we want to search for
+attr <- c("mgi_symbol", "entrezgene_id")
+
+# Names of the rows are the IDs we need; merge wants a column, not rownames
+deseq.results$symbol <- rownames(deseq.results)
+
+# Perform a biomaRt query using 'getBM'
+results <- getBM(attributes = attr,
+                 filters    = "mgi_symbol",
+                 values     = deseq.results$symbol,
+                 mart       = ensembl)
+
+deseq.results <- merge(x = deseq.results, y = results, by.x = "symbol", by.y = "mgi_symbol")
+# Remove all the NAs as they don't have any use
+#deseq.results <- na.omit(deseq.results)
+```
+\newpage
+
+## SPIA
+
+```{r SPIA}
+# Bioconductor package for "Signaling Pathway Impact Analysis"
+library(SPIA)
+library(dplyr)
+
+# Get a vector of log(FC) values for all significant genes
+sig_genes <- subset(deseq.results, padj < pval_threshold, select = log2FoldChange)[[1]]
+
+# Make it a named vector by assigning the Entrez ID's to each log(FC) value
+names(sig_genes) <- subset(deseq.results, padj < pval_threshold, select = entrezgene_id)[[1]]
+pander(head(sig_genes))
+
+# A complete list of Entrez IDs for all genes in this experiment
+all_genes <- deseq.results$entrezgene_id
+
+spia(de = sig_genes, all = all_genes, organism = "mmu", plots = TRUE)
+```
+
 
 
