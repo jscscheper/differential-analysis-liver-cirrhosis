@@ -9,7 +9,15 @@ each file having their own column.
 
 - data_output/
 
-DESeq2 and edgeR's found DEGs.
+Contains all KEGG related information.
+
+-- DAVID/
+
+Contains DEGs found by edgeR and DESeq2.
+
+-- pathivew_images/
+
+Contains all KEGG pathviews in .png format.
 
 - DennisScheper_thema07.Rmd
 
