@@ -11,11 +11,11 @@ each file having their own column.
 
 Contains all KEGG related information.
 
--- DAVID/
+- data_output/DAVID/
 
 Contains DEGs found by edgeR and DESeq2.
 
--- pathivew_images/
+- data_output/pathivew_images/
 
 Contains all KEGG pathviews in .png format.
 
