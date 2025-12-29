@@ -1,7 +1,7 @@
 ---
 title: "Thema 07: Analysis of Gene Expression"
-author: "Dennis Scheper"
-date: '`r format(Sys.time(), "%d %B, %Y")`'
+author: "Jamie Scheper"
+date: '10 april 2020'
 output:
   pdf_document:
     fig_caption: true
@@ -14,10 +14,11 @@ options(tinytex.verbose = TRUE)
 ```
 
 # Thema 07: Analysis of Gene Expression
-Dit project gaat over het reproduceren van een _[onderzoek](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE134993)_ waarbij de vraag wordt gesteld of er een verband is tussen expressie van bepaalde genen en het ontwikkelen van leverziektes (leverfibrosis en -cirrosis). De onderzoekers kwamen op deze vraagstelling door te kijken naar genen van mensen die leden aan deze leverziekten. Vervolgens is het onderzoek zelf op muizen uitgevoerd. De muizen zijn in twee groepen opgedeeld: de controlegroep (WT) en een testgroep (KO). De muizen afkomstig van de testgroep ontwikkelden allemaal leverfibrosis. De genexpressie veranderde onder deze omstandigheden, dit is vergeleken met de controlegroep. Het bijbehorende artikel geeft niet veel informatie over hoe er gehandeld is met statistiek op de data, maar de lijndraad is aanwezig (bv. _p_ = 0.05).
-
+Dit project gaat over het reproduceren van een onderzoek
+ waarin de vraag wordt gesteld of er een verband is tussen de expressie van bepaalde genen en het ontwikkelen van leverziekten (leverfibrose en -cirrose). De onderzoekers kwamen tot deze vraagstelling door te kijken naar genen van mensen die aan deze leverziekten leden. Vervolgens is het onderzoek uitgevoerd in muizen. De muizen zijn in twee groepen opgedeeld: de controlegroep (WT) en een testgroep (KO). De muizen uit de testgroep ontwikkelden allemaal leverfibrose. De genexpressie veranderde onder deze omstandigheden en dit is vergeleken met de controlegroep. Het bijbehorende artikel geeft niet veel informatie over hoe er statistisch met de data is omgegaan. Wij hanteren een industriestandaarden, zoals _p = 0.05_.
+ 
 ## Dataset opzetten
-De data komt in negen verschillende bestanden, elke daarvan bevat een simpele gene-ID column en een _raw count_ van de genexpressie. De volgende codeblok heeft als functie om alle individuele files in een data-object te stoppen.
+De data bestaat uit negen verschillende bestanden; elk bestand bevat een eenvoudige gene-ID kolom en een raw count van de genexpressie. Het volgende codeblok heeft als functie om alle losse bestanden in één data-object te plaatsen.
 
 ```{r Merging all data into one dataset, message=FALSE} 
 # Constructs one data object from nine seperate files
@@ -60,7 +61,7 @@ pander(head(dataset))
 \newpage
 
 ## Aanpassingen aan dataset
-Nu we een data-object hebben waarmee gewerkt kan worden, kan de data worden geanalyseerd. Er zijn nog wel een paar kleine aanpassingen nodig aan het data-object. Hierbij werden alle potentiele NA's naar de waarde nul worden gezet, de column met de ID's van de genen verwijderd en naar de namen van de rijen omgezet. Ook zijn er indices aangemaakt voor de controle- en onderzoeksgroep om dit beter aan te geven in de code.
+Nu we een data-object hebben waarmee gewerkt kan worden, kan de data worden geanalyseerd. Er zijn nog wel een paar kleine aanpassingen nodig aan het data-object. Hierbij worden alle potentiële NA’s omgezet naar de waarde nul, wordt de kolom met de gene-ID’s verwijderd en omgezet naar rijnamen. Ook worden er indexen aangemaakt voor de controle- en onderzoeksgroep, zodat dit in de code duidelijker wordt aangegeven.
 
 ```{r Examine the dataset}
 # Assign first column (Gene-ID) to its own variable and as the names of the rows
@@ -85,7 +86,9 @@ cat("The dataset contains", dim(dataset)[1], "rows and", dim(dataset)[2], "colum
 \newpage
 
 ## Visualisatie geven aan de dataset- boxplot
-Om een nog beter beeld te krijgen van de data - bijvoorbeeld van de spreiding van de data, de minimale en maximale waardes per samplegroep en het gemiddelde hiervan - dit zijn belangrijke graadmeters om te weten. Het volgende codeblok maakte, via de functie summary, deze informatie beschikbaar. Daarnaast is er per samplegroep een boxplot opgesteld waarin o.a. de spreiding en gemiddeldes goed te zijn. Uit de boxplots van de controlegroep (WT) valt op te merken dat WT_1 en WT_2 een veel grotere spreiding hebben dan de rest; dit kan problematiek veroorzaken in een van de vervolgstappen, met name in de normalisatiestap. De onderzoeksgroep (KO) vertoont tussen de verschillende samplegroepen spreiding, maar de spreiding is minder dan in de controlegroep. Alhoewel er minder spreiding is kan er wel voor gekozen worden van een sample afstand te doen, als dit nodig is.
+Om een nog beter beeld te krijgen van de data, bijvoorbeeld van de spreiding, de minimale en maximale waarden per samplegroep en het gemiddelde hiervan, is het handig om eerst een globale samenvatting te maken. Dit zijn belangrijke graadmeters om te kennen. Het volgende codeblok maakt deze informatie beschikbaar via de functie summary. Daarnaast is er per samplegroep een boxplot opgesteld, waarin onder andere de spreiding en gemiddelden goed zichtbaar zijn.
+
+Uit de boxplots van de controlegroep (WT) valt op te merken dat WT_1 en WT_2 een veel grotere spreiding hebben dan de rest; dit kan problemen veroorzaken in een van de vervolgstappen, met name tijdens de normalisatie. De onderzoeksgroep (KO) vertoont ook spreiding tussen de verschillende samples, maar deze is minder groot dan in de controlegroep. Hoewel de spreiding kleiner is, kan er alsnog voor worden gekozen om een sample uit te sluiten, als dit nodig blijkt.
 
 ```{r Visualizing the dataset- summary and boxplot}
 # Giving a summary of both the case and control, seperately
@@ -107,9 +110,9 @@ legend("topright", lty = 1:2, cex = 0.58,
 \newpage
 
 ## Visualisatie geven aan de dataset- density- en scatterplot
-In het volgende codeblok kijken we naar de expressie _density_ van elk samplegroep. Het figuur hieronder staat weergegeven op een log2-schaal. In het figuur valt te zien dat over het algemeen meer expressie van genen te zien is in de onderzoeksgroep dan in de controlegroep. Dit zou betekenen dat sommige genen hier meer actief zijn dan normaal of dat genen die eerst helemaal geen expressie vertoonden, nu wel actief zijn.
+In het volgende codeblok kijken we naar de expressie-density van elke samplegroep. Het figuur hieronder staat weergegeven op een log2-schaal. In het figuur is te zien dat er over het algemeen meer genexpressie zichtbaar is in de onderzoeksgroep dan in de controlegroep. Dit kan betekenen dat sommige genen hier actiever zijn dan normaal, of dat genen die eerst geen expressie vertoonden nu wél actief zijn.
 
-Daarnaast zijn er twee scatterplots gemaakt, hieris bij elke plot een vergelijking gedaan tussen een sample van de onderzoeksgroep met een sample van de controlegroep. Dit is - net als bij de _density_ plot - op een log2-schaal. Deze plot kan een beter beeld geven of normalisatie nodig is of niet. Dit valt te zien aan de rode lijn: als elk gen ongeveer op de lijn valt, is normalisatie niet nodig of goed gegaan. De spreiding in dit figuur geeft al weer dat normalisatie wel dergelijk nodig is, maar om nog een beter beeld te krijgen werd deze plot omgezet in een MA-plot, zie hiervoor volgende codeblok.
+Daarnaast zijn er twee scatterplots gemaakt. Hierbij is in elke plot een vergelijking gedaan tussen een sample uit de onderzoeksgroep en een sample uit de controlegroep. Dit is, net als bij de density-plot, op een log2-schaal. Deze plot kan een beter beeld geven of normalisatie nodig is. Dit is te beoordelen aan de rode lijn: als de meeste genen ongeveer op de lijn vallen, is normalisatie niet nodig (of is deze goed uitgevoerd). De spreiding in dit figuur laat al zien dat normalisatie waarschijnlijk wél nodig is. Om nog een beter beeld te krijgen, is deze plot omgezet naar een MA-plot; zie hiervoor het volgende codeblok.
 
 ```{r Visualizing the dataset- density plot and scatterplot}
 library(affy)
@@ -146,7 +149,7 @@ abline(lm(log2(dataset[, 4] + 1) ~ log2(dataset[, 7] + 1)), col="red")
 \newpage
 
 ## Visualisatie geven aan de dataset- MA-plot
-De onderstaande MA-plots zijn op basis van de zelfde vier samplegroepen die gebruikt zijn voor de scatterplots. Het was al duidelijk dat normalisatie zeker nodig is; de MA-plots versterken dit argument. Mocht normalisatie niet nodig zijn, dan valt de rode lijn van een MA-plot op de blauwe lijn. In beide figuren is dit niet het geval, daarom is normalisatie nodig.
+De onderstaande MA-plots zijn gebaseerd op dezelfde vier samples die gebruikt zijn voor de scatterplots. Het was al duidelijk dat normalisatie nodig is; de MA-plots versterken dit argument. Als normalisatie niet nodig is, valt de rode lijn in een MA-plot samen met de blauwe lijn. In beide figuren is dit niet het geval, dus is normalisatie noodzakelijk.
 
 ```{r Visualizing the dataset- MA-plot}
 # Creating a temp dataset
@@ -166,9 +169,9 @@ title(paste("MA-plot for samples", names(x[1]), "and", names(x[2])))
 \newpage
 
 ## Visualisatie geven aan de dataset- normalisatie 
-Om te kijken hoe de verdeling is geregeld voor de expressie van genen per samplegroep, werd er een barplot opgesteld - per samplegroep - waarin de gehele column bij elkaar is opgeteld (op een schaal van één miljoen). Hieruit komt weer hetzelfde naar voren als in de boxplotten: WT_1 en WT_2 zijn behoorlijke uitschieters in de controlegroep en de spreiding in de onderzoeksgroep valt opzich mee.
+Om te bekijken hoe de verdeling van genexpressie per sample is, is er per samplegroep een barplot gemaakt waarin de totale count per sample is opgeteld (geschaald naar één miljoen). Hieruit komt hetzelfde naar voren als in de boxplots: WT_1 en WT_2 zijn duidelijke uitschieters binnen de controlegroep, terwijl de spreiding in de onderzoeksgroep relatief beperkt is.
 
-Voor de rest werd er op een rlog-schaal genormaliseerd om uitschieters te verwijderen en daardoor een beter beeld te geven van de data die er echt toedoet. 
+Vervolgens is de data genormaliseerd op een rlog-schaal om uitschieters te dempen en zo een representatiever beeld te krijgen van de relevante variatie in de data.
 
 ```{r Visualizing the dataset- normalization before heatmaps}
 barplot(colSums(dataset) / 1e6,
@@ -202,7 +205,7 @@ sampledist.matrix <- as.matrix(sampledists)
 \newpage
 
 ## Visualisatie geven aan de dataset- heatmap
-In een heatmap kan snel worden gezien of er verschillen in afstand zijn tussen groepen samples. Er valt niet veel bijzonders op te merken, althans er wel wat afstand tussen WT_1 en WT_4 en KO_1 en KO_2 te zien valt; dit kan een argument zijn om een van deze twee in de normalisatiestap te verwijderen. Voor de rest is er niet veel op te merken.
+In een heatmap is snel te zien of er verschillen in afstand bestaan tussen groepen samples. Er valt niet veel bijzonders op te merken, al is er wel enige afstand zichtbaar tussen WT_1 en WT_4, en tussen KO_1 en KO_2. Dit kan een argument zijn om één van deze samples tijdens (of na) de normalisatiestap uit te sluiten. Verder zijn er geen opvallende patronen te zien.
 
 ```{r Visualizing the dataset- creating a pheatmap}
 library('pheatmap')
@@ -223,7 +226,7 @@ pheatmap(sampledist.matrix, show_colnames = F,
 \newpage
 
 ## Visualisatie geven aan de dataset- MDS
-In het volgende codeblok kijken we nog eens naar de afstand tussenin samples van beide groepen. Hiervoor werd er gebruikgemaakt van de zogeheten _Poisson Distance_. Het figuur hieronder laat zien dat er een opzich een groot verschil is in de afstand tussen de samples van beide groepen. Deze afstand is niet op rlog-schaal. In het volgende codeblok volgt een discussie over er samples worden verwijderd en welke samples dit zullen zijn.
+In het volgende codeblok kijken we opnieuw naar de afstand tussen samples uit beide groepen. Hiervoor is gebruikgemaakt van de zogeheten Poisson distance. Het figuur hieronder laat zien dat er een vrij groot verschil bestaat in de afstand tussen de samples van beide groepen. Deze afstand is berekend op de ongenormaliseerde data (dus niet op rlog-schaal). In het volgende codeblok volgt een discussie over of er samples worden verwijderd en, zo ja, welke samples dat zullen zijn.
 
 ```{r Visualizing the dataset- MDS}
 library('PoiClaClu')
@@ -256,7 +259,11 @@ ggplot(mdsPoisData, aes(x_coord, y_coord, color = Groups, label = coldata)) +
 \newpage
 
 ## Visualisatie geven aan de dataset- PCA
-In onderstaand figuur is duidelijk te zien dat er in de WT-groep grote verschillen bestaan in vergelijking met de KO-groep. WT_3 en WT_5 liggen vrij dicht bij elkaar. Dit zijn dus twee kandidaten om mee door te gaan als er gekozen wordt om een of twee samples weg te doen. Voor het experiment zijn minimaal drie samples per groep nodig, dit betekent dat er nog minimaal een andere sample bij moet. Kijkend naar het figuur kan er eenvoudig afstand van WT_1 gedaan worden; dit is een sample die erg afstandelijk is van alle andere samples. Dat laat WT_2 en WT_4 over, deze twee samples liggen over het algemeen dicht bij WT_3 en WT_5. Hierbij is de afstand tussen de twee en WT_4 het minste (slechts plusminus 3-4 op de y-as); de afstand tussen de twee samples en WT_2 is ook rond hetzelfde. Dit laat de optie open om samen met WT_3, WT_5 en beide andere samples door te gaan of van eentje afstand te doen. Als er wordt gekozen om met beide door te gaan, is de afstand opeens veel groter (-4:6) dan wanneer er wordt gekozen om een van twee te laten vallen (2:6 ; -4:2). Om zo min mogelijk ruis te creëren is er voor gekozen om door te gaan met WT_3, WT_5 en WT_4 en daarmee WT_2 en WT_1 te filteren.
+In onderstaand figuur is duidelijk te zien dat er binnen de WT-groep grote verschillen bestaan in vergelijking met de KO-groep. WT_3 en WT_5 liggen vrij dicht bij elkaar en zijn daarmee goede kandidaten om te behouden als er wordt gekozen om één of twee samples te verwijderen. Voor het experiment zijn minimaal drie samples per groep nodig, dus er moet minimaal één extra WT-sample overblijven.
+
+Kijkend naar het figuur kan WT_1 het meest logisch worden uitgesloten, omdat deze sample duidelijk verder afligt van alle andere samples. Daarmee blijven WT_2 en WT_4 over. Beide liggen over het algemeen relatief dicht bij WT_3 en WT_5. De afstand tussen WT_3/WT_5 en WT_4 is het kleinst (ongeveer 3–4 op de y-as), terwijl de afstand tot WT_2 vergelijkbaar is.
+
+Dit laat de keuze open om verder te gaan met WT_3, WT_5 en beide overige samples, of om één van de twee (WT_2 of WT_4) alsnog te verwijderen. Als beide worden behouden, wordt de spreiding echter groter dan wanneer één van de twee wordt weggelaten. Om zo min mogelijk ruis te introduceren is er daarom gekozen om verder te gaan met WT_3, WT_5 en WT_4, en WT_1 en WT_2 te filtere
 
 ```{r Visualzing the dataset- PCA}
 library(BiocGenerics)
@@ -279,7 +286,7 @@ ggplot(data, aes(PC1, PC2, color = Groups, label = coldata)) +
 \newpage
 
 ## Pre-processing
-Het artikel beschrijft geen manier van verwijdering van lage waardes, ook doet het niet aan het uitsluiten van bepaalde samplegroepen. Dit geeft vrije hand om een eigen manier op te stellen. Er werd allereerst een nieuwe annotatie ('conditie') aangemaakt - natuurlijk zonder WT_1 en WT_2. Vanwege de eenvoudigheid van edgeR is hiermee gewerkt om lage countdata te verwijderen. Vereiste was dat een waarde minimaal 10 moet zijn en in 3 columns moet voorkomen om mee door te kunnen.
+Het artikel beschrijft geen methode voor het verwijderen van lage waarden en sluit ook geen specifieke samples uit. Dit geeft ruimte om hiervoor een eigen aanpak te kiezen. Allereerst is een nieuwe annotatie (conditie) aangemaakt, uiteraard zonder WT_1 en WT_2. Vervolgens is, vanwege de eenvoud van edgeR, hiermee gewerkt om lage countdata te filteren. Daarbij gold als criterium dat een gen minimaal een count van 10 moet hebben en dat dit in minimaal 3 kolommen moet voorkomen om meegenomen te worden in de verdere analyse.
 
 ```{r Pre-processing of the dataset}
 # Removing samples that will not be used any longer 
@@ -302,7 +309,7 @@ DGE.nolowcounts <- DGE[keep, , keep.lib.sizes=FALSE]
 \newpage
 
 ## FC value
-Met het fold change (FC) waarde valt af te meten hoe de genexpressie onder andere omstandigheden, en daarmee in vergelijking met een controlegroep, gedraagt. Dit FC wordt gedaan op een fpm-schaal vanwege de grote waarden waarmee gewerkt wordt. Uit het onderstaande histogram kan gezien worden dat merendeel van de genen binnen de twee rode lijnen blijft, daarmee kan geconcludeerd worden dat grotendeel van de genen geen verandering in genexpressie ondergaat. Dit zegt niets over het aantal DEGs.
+Met de fold change (FC) kan worden bepaald hoe genexpressie zich onder andere omstandigheden gedraagt, en dus hoe deze verandert ten opzichte van een controlegroep. De FC wordt hier berekend op een FPM-schaal vanwege de grote waarden waarmee gewerkt wordt. Uit het histogram hieronder is te zien dat het merendeel van de genen binnen de twee rode lijnen valt. Hieruit kan worden geconcludeerd dat het grootste deel van de genen geen (grote) verandering in genexpressie ondergaat. Dit zegt echter nog niets over het aantal DEGs.
 
 ```{r The FC value}
 # The following code will be about every gene so we'll create a
@@ -327,7 +334,11 @@ abline(v = c(-1, 1), col = "red")
 \newpage
 
 ## Normalisatie met DESeq2
-Het onderzoek noemt geen specifieke packages die zijn gebruikt voor statistiek, wel noemt het GraphPad Prism voor het constructen van figuren. Dit laat dus ruimte over om zelf packages te kiezen, daarom wordt er verder gewerkt met DESeq en edgeR. Eerst gaat er gewerkt worden met DESeq2. Omdat erin beide pakketten naamgeving van functies gelijk zijn, laden we edgeR uit en DESeq2 in. Om te kunnen werken met DESeq2 vereist een DESeq2-matrix aangemaakt te worden, hierop kan de normalisatie worden uitgevoerd. Uit de _summary_ van dit object kan worden afgelezen dat er van 18199 nonzero countdata 9.5% lowcount, 22% down en 24% up is. De functie lfcShrink, met type apeglm, want die bias dan het type normal, verwijdert het ruis dat gegenereert wordt door lowcounts.
+Het onderzoek noemt geen specifieke packages die zijn gebruikt voor de statistische analyse, maar noemt wel GraphPad Prism voor het maken van figuren. Dit laat ruimte om zelf geschikte packages te kiezen. Daarom wordt er verder gewerkt met DESeq2 en edgeR. Eerst wordt gewerkt met DESeq2. Omdat in beide pakketten de naamgeving van sommige functies gelijk is, wordt edgeR uitgeladen en DESeq2 ingeladen.
+
+Om met DESeq2 te kunnen werken, moet eerst een DESeq2-object (countmatrix met bijbehorende metadata) worden aangemaakt. Hierop kan vervolgens de normalisatie en differentiële expressieanalyse worden uitgevoerd. Uit de summary van dit object kan worden afgelezen dat van de 18.199 genen met non-zero counts 9,5% low count is, 22% downregulated en 24% upregulated.
+
+Daarna wordt lfcShrink gebruikt met type apeglm, omdat dit in de praktijk minder bias geeft dan het type normal. Hiermee wordt ruis, vooral afkomstig van lage counts, gedempt zodat de log2 fold changes betrouwbaarder worden.
 
 ```{r Using bioconstructor packages - with DESeq}
 ## DESeq
@@ -363,7 +374,11 @@ plotMA(resLFC, main = "WT vs KO - corrected with type = 'apeglm'")
 \newpage
 
 ## Normalisatie met edgeR
-Dan de andere normalisatiemethode, edgeR. Met edgeR filteren we ook met een p-waarde van 0.05, net als bij DESeq2. Hierbij worden er wat extra figuren aangemaakt tussen de normalisatiestappen door. Een MDS gebaseerd op normalisatiefactoren, waaruit kan worden opgemerkt dat WT_4 er verweg staat van de rest van de controlegroep en dat KO vrijwel geheel geclusterd staat. Daarbij wordt de spreiding tussen de DEGs bepaald, het resultaat is terug te zien in het BCVplot (de spreiding uitgedrukt in wortel). In dit geval neemt de spreidingstrend langzamerhand af, wat betekent dat er geen uitzonderlijke, hoge counts zijn gevonden. Spreiding is hoger bij genen met een lage countwaarde, wat het figuur ook eerst laat zien en neemt daarna geleidelijk af (gaat dus naar constante, grotere waardes). Het laatste figuur (plotSmear) laat een gelijke vertoning zien als plotMA bij DESeq2: veel DEGs.
+Dan de andere normalisatiemethode: edgeR. Met edgeR filteren we ook op een p-waarde van 0,05, net als bij DESeq2. Hierbij worden er tijdens de stappen extra figuren gemaakt.
+
+Eerst wordt een MDS-plot opgesteld op basis van normalisatiefactoren. Hieruit valt op te merken dat WT_4 relatief ver van de rest van de controlegroep ligt, terwijl de KO-samples vrijwel volledig geclusterd staan. Vervolgens wordt de spreiding tussen de genen bepaald; dit resultaat is terug te zien in de BCV-plot (waarbij de spreiding als wortel wordt weergegeven). In dit geval neemt de spreidingstrend geleidelijk af, wat suggereert dat er geen uitzonderlijke hoge counts aanwezig zijn. De spreiding is het hoogst bij genen met lage counts, wat ook in het figuur terug te zien is, en neemt daarna langzaam af richting een meer constante waarde.
+
+Het laatste figuur, plotSmear, laat een vergelijkbaar beeld zien als plotMA bij DESeq2: er zijn veel differentieel tot expressie komende genen (DEGs).
 
 ```{r Using bioconstructor packages - with edgeR}
 ## edgeR
@@ -387,7 +402,7 @@ fit <- glmQLFit(dgList, design)
 qtr <- glmQLFTest(fit)
 
 # Choose what gene is a DEG (QTR)
-deGenes <- decideTestsDGE(qtr, p=0.05)
+deGenes <- decideTests(qtr, p=0.05)
 deGenes <- rownames(qtr)[as.logical(deGenes)]
 
 # Plotting the result from deGenes
@@ -397,7 +412,7 @@ abline(h=c(-1, 1), col = 2)
 \newpage
 
 ## Het bepalen van DEGs
-Nu er ongeveer een beeld getekend is over hoeveel DEGs er zijn in de dataset, kan dat ook in een echt getal worden weergegeven. Een DEG voldoet aan een FDR van minder dan 0.05 en heeft een fold change van minimaal 2. Het getal wat hier uit rolt is 3305 DEGs.
+Nu er een beeld is gevormd van hoeveel DEGs er in de dataset zitten, kan dit ook als een concreet getal worden weergegeven. Een gen wordt hierbij als DEG beschouwd als het voldoet aan een FDR < 0,05 en een fold change van minimaal 2 (|FC| >= 2). Op basis van deze criteria komen we uit op 3305 DEGs.
 
 ```{r Volcano plot- finding DEGs}
 # Combining normalized counts with output of DESeq (from the 'results' function) into a single dataframe
@@ -426,7 +441,9 @@ cat("Number of possible DEGs:", length(xi))
 \newpage
 
 ## Opzetten volcanoplot
-Vanuit het vorige codeblok is het aantal DEGs bepaald en kan nu in een vulkaanplot worden weergegeven. Hieruit kan geconcludeerd worden dat er veel DEGs zijn, in zowel up als downrichting. Een grote groep genen is actief geworden en een ander deel heeft (veel) minder expressie. In het artikel komt een soortgelijke vulkaanplot voor (figuur 3B). Als we beide plotten naast elkaar leggen is te zien dat de plotten veel overeenkomen. Dit is een goede indicatie dat de normalisatie (ongeveer) dezelfde resultaten heeft als die van het artikel.
+Vanuit het vorige codeblok is het aantal DEGs bepaald en kan dit nu worden weergegeven in een vulkaanplot. Hieruit kan worden geconcludeerd dat er veel DEGs aanwezig zijn, zowel in op- als neerwaartse richting. Een grote groep genen vertoont een toename in expressie, terwijl een ander deel (veel) minder expressie laat zien.
+
+In het artikel staat een vergelijkbare vulkaanplot (figuur 3B). Als we beide plots naast elkaar leggen, is te zien dat ze sterk overeenkomen. Dit is een goede indicatie dat de normalisatie en analyse in grote lijnen dezelfde resultaten opleveren als die in het artikel.
 
 ```{r Volcano plot- plotting}
 # Base plot
@@ -457,7 +474,11 @@ abline(v=c(-logfc_threshold, logfc_threshold), lwd=1.5, lty=2, col='gray')
 \newpage
 
 ## Venndiagram: verschil tussen DESeq2 en edgeR
-Omdat er twee verschillende methodes zijn gebruikt om te normaliseren, kunnen er ook verschillen bestaan tussen beide methodes. Een venndiagram laat zien welke genen beide als DEGs zien en welken alleen worden opgepakt door slechts een van het stel. In het onderstaand venndiagram valt af te lezen dat de meeste gevonden worden door DESeq2, waarvan 7729 overeenkomen met de vondsten van edgeR, maar vindt 695 DEGs die niet door edgeR worden gevonden. Die vindt op zijn beurt weer 106 anderen die niet bekend zijn bij DESeq2. Ook wordt er een boxplot gegenereert uit de log-FC van beide pakketten. Spreiding is bij beide aanwezig. Hieruit kan niet worden gezegd welke methode beter/ schooner is. Er zal verder worden gewerkt met de resultaten verkregen uit DESeq2.
+Omdat er twee verschillende methoden zijn gebruikt voor normalisatie en differentiële expressieanalyse, kunnen er ook verschillen optreden tussen beide aanpakken. Een venndiagram laat zien welke genen door beide methoden als DEG worden aangemerkt en welke alleen door één van de twee worden opgepikt.
+
+Uit het venndiagram is af te lezen dat DESeq2 de meeste DEGs vindt. Hiervan overlappen 7729 genen met de resultaten van edgeR, maar DESeq2 vindt daarnaast 695 DEGs die niet door edgeR worden gevonden. EdgeR vindt op zijn beurt nog 106 DEGs die niet in DESeq2 terugkomen.
+
+Daarnaast is er een boxplot gemaakt van de log2-fold changes (log-FC) van beide pakketten. Bij beide is spreiding zichtbaar. Op basis hiervan kan niet eenduidig worden geconcludeerd welke methode “beter” of “schoner” is. Daarom wordt in het vervolg verder gewerkt met de resultaten verkregen met DESeq2.
 
 ```{r Venn diagram}
 # edgeR data:
@@ -484,7 +505,9 @@ boxplot(res$log2FoldChange, qtr$table$logFC,
 \newpage
 
 ## Een nieuwe, betere heatmap
-Er is al eerder aandacht besteed aan datavisualisatie via een heatmap, toen met verschil in spreiding. Heatmaps kunnen ook op een goede manier laten zien wat het verschil in expressie is. Bij de eerste heatmap staan de top 30 - bepaald door DESEq2 - genen weergegeven op basis van het verschil in rlog-waarde. De andere heatmap laat zien wat de veranderingen in rlog zijn per samplegroep van de testgroep, de laatste column vertoont de veranderingen in rlog voor de gemiddelde KO vs gemiddelde WT waarden.
+Er is eerder al aandacht besteed aan datavisualisatie met een heatmap, toen vooral gericht op verschillen in spreiding. Heatmaps kunnen echter ook goed laten zien wat het verschil in expressie is tussen genen en samplegroepen.
+
+In de eerste heatmap worden de top 30 genen weergegeven, bepaald op basis van DESeq2, op grond van het verschil in rlog-waarde. De tweede heatmap laat de veranderingen in rlog per sample binnen de testgroep zien. De laatste kolom geeft de verandering in rlog weer voor het verschil tussen de gemiddelde KO-waarde en de gemiddelde WT-waarde.
 
 ```{r Pheatmap}
 library('pheatmap')
@@ -530,7 +553,9 @@ pheatmap(
 \newpage
 
 ## DAVID
-Het onderzoek geeft zelf al een paar ID's van KEGG-pathways. Om dit te checken en een visualisatie te hebben van de pathways, voerde ik het proces zelf ook uit. Hiervoor werd gebruikgemaakt van DAVID, een online set van tools voor het verkrijgen van functionele interpetatie van lijsten van genen afgeleid van _genomic studies_. Vanuit DAVID is het bestand 'all_keggpathways.txt' verkregen. Hierin staat o.a. welke DEGs voorkomen in welk KEGG pathway, de ID's van genen en de namen van de KEGG pathways. De ID's van de genen zijn samen met de namen van de KEGG pathways, de P-value en de regulatievorm van de betrokkken genen weergegeven in csv 'ID_kegg-pathways'. Dit bestand wordt ingeladen en laten zien. Het onderzoek maakt onderscheid tussen up- en downgereguleerde pathways.
+Het onderzoek geeft zelf al een paar ID’s van KEGG-pathways. Om dit te controleren en daarnaast een visualisatie van de pathways te hebben, heb ik dit proces ook zelf uitgevoerd. Hiervoor is gebruikgemaakt van DAVID, een online toolset voor het verkrijgen van functionele interpretatie van genlijsten die zijn afgeleid uit genomic studies. Vanuit DAVID is het bestand all_keggpathways.txt verkregen. Hierin staat onder andere welke DEGs voorkomen in welke KEGG-pathways, inclusief de gen-ID’s en de namen van de KEGG-pathways.
+
+De gen-ID’s zijn vervolgens, samen met de KEGG-pathwaynamen, de p-waarde en de richting van regulatie van de betrokken genen, samengevoegd in de csv ID_kegg-pathways. Dit bestand wordt ingeladen en weergegeven. Het onderzoek maakt hierbij onderscheid tussen up- en down-gereguleerde pathways.
 
 ```{r DAVID- writing to file}
 # Write gene names to a file
@@ -546,12 +571,17 @@ pander(kegg.ids)
 \newpage
 
 ## KEGG pathways
-Nu de ID's van de genen bekend zijn (aangegeven als 'symbol' of 'mgi_symbol'), kan er via de package 'pathview' een KEGG pathview worden gemaakt. In de kEGG pathviews staan upgereguleerde genen gemarkeerd als groen en downgereguleerde genen in de kleur rood. 
+Nu de ID’s van de genen bekend zijn (aangegeven als symbol of mgi_symbol), kan er met de package pathview een KEGG pathview worden gemaakt. In de KEGG pathviews staan upgereguleerde genen gemarkeerd in het groen en downgereguleerde genen in het rood.
 
-NOTE: Vanwege de grootheid van 'mmu01100' wordt deze apart ingeladen.
+Noot: vanwege de omvang van mmu01100 wordt deze pathway apart ingeladen.
 
 ```{r KEGG-pathway visualization, fig.cap="KEGG Pathway"}
 # Bioconductor library
+if (!requireNamespace("BiocManager", quietly = TRUE))
+    install.packages("BiocManager")
+if (!requireNamespace("org.Mm.eg.db", quietly = TRUE))
+    BiocManager::install("org.Mm.eg.db")
+
 library(pathview)
 library(EBImage)
 
@@ -579,7 +609,9 @@ tmp <- sapply(kegg.ids[1:5, ] , plot_pathway)
 \newpage
 
 ## Get the Entrez IDs
-Om te kunnen kijken naar hoe genen met elkaar interactie aangaan, kan Signaling Pathway Impact Analysis (SPIA) een plot maken die weergeeft in welke pathways genen een rol spelen. Ook laat het zien of pathways juist geactiveerd of geinhibeerd is. SPIA heeft naast alle DEGs en hun verandering van hun expressie (WT - KO) ook de bijbehorende Entrez ID's nodig. Daar gaat de volgende functie over; via genetische database Ensembl wordt via de DEGs hun 'mgi_symbol' de Entrez ID opgehaald. 
+Om te kunnen bekijken hoe genen met elkaar interacteren, kan Signaling Pathway Impact Analysis (SPIA) een plot maken die weergeeft in welke pathways genen een rol spelen. Daarnaast laat SPIA zien of een pathway geactiveerd of juist geïnhibeerd is.
+
+SPIA heeft, naast alle DEGs en de verandering in expressie (WT - KO), ook de bijbehorende Entrez-ID’s nodig. De volgende functie is daarop gericht: via de genetische database Ensembl worden op basis van de mgi_symbol-waarden van de DEGs de bijbehorende Entrez-ID’s opgehaald.
 
 ```{r Get the Entrez IDs}
 # Load the library
@@ -588,14 +620,9 @@ library(biomaRt)
 ## Construct a data frame that only consists of DEGs
 deseq.results.degs <- deseq.results[xi, ]
 
-# Use an alternative database server as the regular one sometimes has issues..
-ensembl <- useMart("ENSEMBL_MART_ENSEMBL", host="www.ensembl.org")
-
-# Select the 'ensembl' database
-ensembl <- useMart("ensembl")
-
-# Select the organism (mouse)
-ensembl <- useDataset('mmusculus_gene_ensembl', mart = ensembl)
+ensembl <- useEnsembl(biomart = "genes", 
+                      dataset = "mmusculus_gene_ensembl", 
+                      mirror = "useast")
 
 # Attributes we want to search for
 attr <- c("mgi_symbol", "entrezgene_id")
@@ -612,34 +639,3 @@ results <- getBM(attributes = attr,
 deseq.results.degs <- merge(x = deseq.results.degs, y = results, by.x = "mgi_symbol", by.y = "mgi_symbol")
 
 ```
-\newpage
-
-## SPIA
-
-Nu de Entrez ID's hebben kunnen we de SPIA opgaan stellen. De resultaten staan hieronder weergegeven.
-
-NOTE: Vanwege de tijd kon ik SPIA niet meer uitvoeren voor de pdf.
-
-```{r SPIA}
-# Bioconductor package for "Signaling Pathway Impact Analysis"
-library(SPIA)
-library(dplyr)
-
-# Get a vector of log(FC) values for all significant genes
-sig_genes <- subset(deseq.results.degs, padj < pval_threshold, select = log2FoldChange)[[1]]
-
-# Make it a named vector by assigning the Entrez ID's to each log(FC) value
-names(sig_genes) <- subset(deseq.results.degs, padj < pval_threshold, select = entrezgene_id)[[1]]
-
-# A complete list of Entrez IDs for all genes in this experiment
-all_genes <- unique( deseq.results.degs$entrezgene_id )
-
-# Removing non-unique Entrez IDs and remove all NA values
-sig_genes <- sig_genes[unique(names(sig_genes))]
-sig_genes <- na.omit(sig_genes)
-
-#spai_result <- spia(de = sig_genes, all = all_genes, organism = "mmu", plots = TRUE)
-
-#plotP(spai_result)
-```
-

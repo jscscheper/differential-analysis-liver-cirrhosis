@@ -1,28 +1,38 @@
-This README belongs to project Thema 07 from Dennis Scheper.
+# GSE134993 Replication: Analysis of Gene Expression in Liver Fibrosis
 
-# All files and their description
-- data/
+## Overview
+This project focuses on reproducing the analysis of the [GSE134993](https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE134993) study. The research investigates the relationship between specific gene expression profiles and the development of liver diseases, specifically liver fibrosis and cirrhosis.
 
-Nine seperate files, each for one sample. Files are from two different groups: control (WT)
-and case (KO). DennisScheper_thema07.Rmd constructs one data object from these nine files,
-each file having their own column.
+The study compares gene expression in two groups of mice:
+-   **Control Group (WT)**: Wild-type mice.
+-   **Test Group (KO)**: Knock-out mice that developed liver fibrosis.
 
-- data_output/
+The analysis aims to identify differentially expressed genes (DEGs) and significantly impacted biological pathways.
 
-Contains all KEGG related information.
+## Methodology
+The analysis pipeline includes:
+-   **Data Correlation & Quality Control**: Boxplots, Density plots, MA-plots, MDS, and PCA.
+-   **Normalization & Differential Expression**: Performed using **DESeq2** and **edgeR** packages.
+-   **Pathway Analysis**:
+    -   **DAVID**: Functional interpretation of gene lists.
+    -   **Pathview**: Visualization of KEGG pathways.
+    -   **SPIA**: Signaling Pathway Impact Analysis to determine pathway activation/inhibition.
 
-- data_output/DAVID/
+## Project Structure
 
-Contains DEGs found by edgeR and DESeq2.
+### Main Files
+*   **`JamieScheper_thema07.Rmd`**: The main R Markdown script containing the full analysis pipeline.
+*   **`JamieScheper_thema07.pdf`**: The generated report of the analysis.
 
-- data_output/pathivew_images/
+### Directories
+*   **`data/`**: Contains the raw count data for the 9 samples (WT and KO groups).
+*   **`data_output/`**: Generated results and intermediate files.
+    *   **`DAVID/`**: Lists of DEGs identified by edgeR and DESeq2 for functional analysis.
+    *   **`pathview_images/`**: KEGG pathway visualizations illustrating up- and downregulated genes.
 
-Contains all KEGG pathviews in .png format.
+## Usage
+To reproduce the analysis, open `JamieScheper_thema07.Rmd` in RStudio and knit the document. Ensure all required Bioconductor packages (DESeq2, edgeR, pathview, SPIA, etc.) are installed.
 
-- DennisScheper_thema07.Rmd
-
-Main script.
-
-- DennisScheper_thema07.pdf
-
-PDF form.
+## Author
+**Jamie Scheper**
+Bioinformatics Research
